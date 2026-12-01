@@ -17,6 +17,8 @@ bootstrap/cache/*.php
 public/hot
 public/storage
 public/build
+# Composants de ui-commune publiés dans le portail (générés)
+public/ui
 
 # Python
 __pycache__/

@@ -5,7 +5,9 @@ namespace Tests\Feature;
 use App\Models\JournalAudit;
 use App\Models\Organisation;
 use App\Models\Utilisateur;
+use App\Jobs\SynchroniserUtilisateurKeycloak;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Queue;
 use Laravel\Socialite\Facades\Socialite;
 use Mockery;
 use SocialiteProviders\Manager\OAuth2\User as UtilisateurSocialite;
@@ -21,6 +23,7 @@ class ConnexionKeycloakTest extends TestCase
     {
         parent::setUp();
         $this->withoutVite();
+        Queue::fake(); // la synchronisation déclenchée à la connexion est testée à part
 
         $this->fanilo = Organisation::create(['code' => 'imf-fanilo', 'nom' => 'IMF Fanilo', 'type' => 'imf']);
     }
@@ -39,8 +42,10 @@ class ConnexionKeycloakTest extends TestCase
     /** Simule le retour de Keycloak avec l'identité donnée. */
     private function simulerKeycloak(string $sub, string $email, array $organisations = ['imf-fanilo']): void
     {
+        // Revendication « groupes » : chemins complets, avec aussi des groupes de rôles (ignorés pour l'organisation)
+        $groupes = [...array_map(fn ($o) => "/organisations/{$o}", $organisations), '/roles-portail/utilisateur', '/outils/recouvrement/imf-fanilo'];
         $identite = (new UtilisateurSocialite)
-            ->setRaw(['sub' => $sub, 'email' => $email, 'organisations' => $organisations])
+            ->setRaw(['sub' => $sub, 'email' => $email, 'groupes' => $groupes])
             ->map(['id' => $sub, 'email' => $email]);
         $identite->setAccessTokenResponseBody(['id_token' => 'entete.'.rtrim(strtr(base64_encode(json_encode(['sid' => 'session-123'])), '+/', '-_'), '=').'.signature']);
 
@@ -79,6 +84,7 @@ class ConnexionKeycloakTest extends TestCase
         $this->assertNotNull($hery->derniere_connexion_le);
         $this->assertSame('session-123', session('keycloak.sid'));
         $this->assertTrue(JournalAudit::where('action', 'connexion')->where('utilisateur_id', $hery->id)->exists());
+        Queue::assertPushed(SynchroniserUtilisateurKeycloak::class, fn ($job) => $job->utilisateurId === $hery->id);
     }
 
     public function test_un_compte_inconnu_est_refuse_et_deconnecte_de_keycloak(): void
@@ -100,6 +106,14 @@ class ConnexionKeycloakTest extends TestCase
         $this->get('/auth/keycloak/retour?code=abc&state=xyz');
 
         $this->assertGuest();
+    }
+
+    public function test_seuls_les_groupes_organisations_comptent(): void
+    {
+        $this->assertSame(['imf-fanilo'], app(\App\Services\Keycloak::class)->organisations([
+            '/organisations/imf-fanilo', '/roles-portail/admin_organisation', '/outils/recouvrement/imf-fanilo',
+            '/organisations/imf-fanilo/sous-groupe', 'imf-fanilo', 42,
+        ]));
     }
 
     public function test_une_organisation_differente_dans_le_jeton_est_refusee(): void

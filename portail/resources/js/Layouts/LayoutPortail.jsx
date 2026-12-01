@@ -14,7 +14,7 @@ function entreesMenu(utilisateur) {
     return [
         { libelle: 'Accueil', icone: 'accueil', href: '/', visible: true },
         { libelle: 'Mes outils', icone: 'grille', href: '/#outils', visible: true },
-        { libelle: 'Utilisateurs', icone: 'utilisateurs', visible: admin, bientot: true },
+        { libelle: 'Utilisateurs', icone: 'utilisateurs', href: '/utilisateurs', visible: admin },
         { libelle: 'Abonnements', icone: 'abonnement', visible: facturation, bientot: true },
         { libelle: 'Facturation', icone: 'facture', visible: facturation, bientot: true },
         { libelle: "Journal d'audit", icone: 'journal', visible: admin, bientot: true },
@@ -95,15 +95,16 @@ function MenuUtilisateur({ utilisateur }) {
 }
 
 export default function LayoutPortail({ children, recherche, onRecherche }) {
-    const { auth } = usePage().props;
-    const utilisateur = auth.utilisateur;
+    const { props, url } = usePage();
+    const utilisateur = props.auth.utilisateur;
     const [menuMobile, setMenuMobile] = useState(false);
-    const cheminActuel = typeof window !== 'undefined' ? window.location.pathname : '/';
+    const cheminActuel = url.split('?')[0].split('#')[0];
 
     const menu = (
         <nav className="space-y-1 p-3" aria-label="Menu principal">
             {entreesMenu(utilisateur).map((e) => {
-                const actif = e.href === '/' && cheminActuel === '/';
+                // « Mes outils » est une ancre de l'accueil : seule l'entrée « Accueil » est surlignée sur « / »
+                const actif = e.href && !e.href.includes('#') && (e.href === '/' ? cheminActuel === '/' : cheminActuel.startsWith(e.href));
                 const classes = `flex w-full items-center gap-3 rounded-champ px-3 py-2 text-sm ${
                     actif ? 'bg-primaire-clair font-semibold text-primaire-fonce' : 'text-texte'
                 }`;
@@ -152,6 +153,14 @@ export default function LayoutPortail({ children, recherche, onRecherche }) {
                 )}
 
                 <div className="ml-auto flex items-center gap-4">
+                    {/* Sélecteur d'applications commun (ui-commune), le même que dans chaque outil */}
+                    {props.selecteur && (
+                        <tahiry-selecteur
+                            organisation={props.selecteur.organisation}
+                            portail="/"
+                            donnees={JSON.stringify(props.selecteur.outils)}
+                        />
+                    )}
                     <button type="button" className="relative text-secondaire hover:text-encre" aria-label="Notifications" title="Notifications (bientôt)">
                         <Icone nom="cloche" className="h-5 w-5" />
                     </button>

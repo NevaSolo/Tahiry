@@ -31,21 +31,11 @@ class MoiController extends Controller
     /** GET /api/me/apps : outils du catalogue avec leur état pour cet utilisateur. */
     public function outils(Request $requete, OutilsUtilisateur $outils): JsonResponse
     {
-        $liste = collect($outils->lister($requete->user()))->map(fn (array $o) => [
-            'code' => $o['code'],
-            'sigle' => $o['sigle'],
-            'nom' => $o['nom'],
-            'couleur' => $o['couleur'],
-            'etat' => $o['etat'],
-            'ouvrable' => $o['ouvrable'],
-            'role' => $o['role'],
-            // Outil ouvrable : adresse directe ; sinon : fiche de l'outil dans le portail
-            'url' => $o['ouvrable'] ? $o['url'] : route('accueil', ['outil' => $o['code']]),
-        ]);
-
         return response()->json([
-            'donnees' => $liste->values(),
+            // Même format que le sélecteur d'applications du portail (OutilsUtilisateur::pourSelecteur)
+            'donnees' => $outils->pourSelecteur($requete->user()),
             'portail' => route('accueil'),
+            'organisation' => $requete->user()->organisation->nom,
         ]);
     }
 }

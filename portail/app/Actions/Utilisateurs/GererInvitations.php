@@ -1,0 +1,203 @@
+<?php
+
+namespace App\Actions\Utilisateurs;
+
+use App\Exceptions\ConnexionRefusee;
+use App\Jobs\SynchroniserUtilisateurKeycloak;
+use App\Models\Invitation;
+use App\Models\JournalAudit;
+use App\Models\Utilisateur;
+use App\Services\CompteKeycloakExistant;
+use App\Services\KeycloakAdmin;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use Throwable;
+
+/**
+ * Invitations (F-21) : envoi, renvoi, annulation, acceptation.
+ *
+ * Inviter crée le compte local (statut « invite ») ET le compte Keycloak (sans mot de passe),
+ * puis Keycloak envoie l'e-mail « choisir mon mot de passe » (lien valable 72 h).
+ * Le portail ne voit jamais le mot de passe. À la première connexion, le compte devient « actif ».
+ */
+class GererInvitations
+{
+    private const ACTION_MOT_DE_PASSE = ['UPDATE_PASSWORD'];
+
+    public function __construct(private readonly KeycloakAdmin $keycloak) {}
+
+    /**
+     * @param  array{prenom: string, nom: string, email: string, telephone?: ?string, agence_id?: ?int, role_portail: string, acces: array<string, string>}  $donnees
+     */
+    public function inviter(Utilisateur $acteur, array $donnees): Utilisateur
+    {
+        $organisation = $acteur->organisation;
+        $email = mb_strtolower(trim($donnees['email']));
+
+        if (Utilisateur::where('email', $email)->exists()) {
+            throw ValidationException::withMessages(['email' => 'Cette adresse e-mail est déjà utilisée par un compte Tahiry.']);
+        }
+
+        $this->verifierLimite($acteur);
+        $acces = ValidationAcces::convertir($donnees['acces'] ?? [], OutilsSouscrits::pour($organisation));
+
+        try {
+            $identifiantKeycloak = $this->keycloak->creerUtilisateur($email, $donnees['prenom'], $donnees['nom'], $organisation->code);
+        } catch (CompteKeycloakExistant) {
+            throw ValidationException::withMessages(['email' => 'Un compte de connexion existe déjà pour cette adresse e-mail. Contactez le support Tahiry.']);
+        } catch (Throwable $e) {
+            report($e);
+            throw ValidationException::withMessages(['email' => 'Le service de connexion ne répond pas. Réessayez dans quelques instants.']);
+        }
+
+        try {
+            $invite = DB::transaction(function () use ($acteur, $organisation, $donnees, $email, $acces, $identifiantKeycloak) {
+                $invite = Utilisateur::create([
+                    'identifiant_keycloak' => $identifiantKeycloak,
+                    'organisation_id' => $organisation->id,
+                    'agence_id' => $donnees['agence_id'] ?? null,
+                    'prenom' => $donnees['prenom'],
+                    'nom' => $donnees['nom'],
+                    'email' => $email,
+                    'telephone' => $donnees['telephone'] ?? null,
+                    'role_portail' => $donnees['role_portail'],
+                    'statut' => 'invite',
+                ]);
+                $invite->outils()->sync($acces);
+
+                Invitation::create([
+                    'organisation_id' => $organisation->id,
+                    'utilisateur_id' => $invite->id,
+                    'invite_par' => $acteur->id,
+                    'email' => $email,
+                    'envoyee_le' => now(),
+                    'expire_le' => now()->addSeconds(config('services.keycloak.duree_invitation')),
+                ]);
+
+                // Dans la transaction : si l'e-mail ne part pas, rien n'est enregistré
+                $this->envoyerEmail($identifiantKeycloak);
+
+                return $invite;
+            });
+        } catch (Throwable $e) {
+            // Retour arrière côté Keycloak : pas de compte orphelin
+            rescue(fn () => $this->keycloak->supprimerUtilisateur($identifiantKeycloak), report: true);
+            report($e);
+            throw ValidationException::withMessages(['email' => "L'e-mail d'invitation n'a pas pu être envoyé. Aucun compte n'a été créé, réessayez."]);
+        }
+
+        JournalAudit::consigner('invitation_envoyee', $acteur, $invite, apres: [
+            'email' => $email, 'role_portail' => $donnees['role_portail'], 'acces' => $donnees['acces'] ?? [],
+        ]);
+
+        // Rôle portail et accès aux outils recopiés dans Keycloak (groupes)
+        SynchroniserUtilisateurKeycloak::dispatch($invite->id);
+
+        return $invite;
+    }
+
+    public function renvoyer(Utilisateur $acteur, Utilisateur $invite): void
+    {
+        $invitation = $this->invitationEnAttente($invite);
+
+        try {
+            $this->envoyerEmail($invite->identifiant_keycloak);
+        } catch (Throwable $e) {
+            report($e);
+            throw ValidationException::withMessages(['invitation' => "L'e-mail n'a pas pu être renvoyé. Réessayez dans quelques instants."]);
+        }
+
+        $invitation->update([
+            'nombre_envois' => $invitation->nombre_envois + 1,
+            'envoyee_le' => now(),
+            'expire_le' => now()->addSeconds(config('services.keycloak.duree_invitation')),
+        ]);
+
+        JournalAudit::consigner('invitation_renvoyee', $acteur, $invite, apres: ['envoi' => $invitation->nombre_envois]);
+    }
+
+    /** Annule l'invitation : supprime le compte Keycloak et le compte local « invité ». */
+    public function annuler(Utilisateur $acteur, Utilisateur $invite): void
+    {
+        $invitation = $this->invitationEnAttente($invite);
+
+        try {
+            $this->keycloak->supprimerUtilisateur($invite->identifiant_keycloak);
+        } catch (Throwable $e) {
+            report($e);
+            throw ValidationException::withMessages(['invitation' => "L'invitation n'a pas pu être annulée. Réessayez dans quelques instants."]);
+        }
+
+        JournalAudit::consigner('invitation_annulee', $acteur, $invite, avant: ['email' => $invite->email]);
+
+        DB::transaction(function () use ($invitation, $invite) {
+            $invitation->update(['annulee_le' => now()]);
+            $invite->delete();
+        });
+    }
+
+    /**
+     * Première connexion d'un invité (appelé par RattacherUtilisateurKeycloak).
+     *
+     * @throws ConnexionRefusee si l'invitation est annulée ou expirée
+     */
+    public function accepter(Utilisateur $invite): void
+    {
+        $invitation = Invitation::where('utilisateur_id', $invite->id)->enAttente()->latest('id')->first();
+
+        if (! $invitation || $invitation->estExpiree()) {
+            throw new ConnexionRefusee(
+                "Votre invitation a expiré. Demandez à l'administrateur de votre organisation de vous la renvoyer.",
+                'invitation_expiree',
+            );
+        }
+
+        DB::transaction(function () use ($invitation, $invite) {
+            $invitation->update(['acceptee_le' => now()]);
+            $invite->update(['statut' => 'actif']);
+        });
+
+        JournalAudit::consigner('invitation_acceptee', $invite, $invite);
+    }
+
+    private function envoyerEmail(string $identifiantKeycloak): void
+    {
+        $this->keycloak->envoyerEmailActions(
+            $identifiantKeycloak,
+            self::ACTION_MOT_DE_PASSE,
+            config('services.keycloak.duree_invitation'),
+            route('accueil'),
+        );
+    }
+
+    private function invitationEnAttente(Utilisateur $invite): Invitation
+    {
+        $invitation = $invite->statut === 'invite'
+            ? Invitation::where('utilisateur_id', $invite->id)->enAttente()->latest('id')->first()
+            : null;
+
+        if (! $invitation) {
+            throw ValidationException::withMessages(['invitation' => "Ce compte n'a pas d'invitation en attente."]);
+        }
+
+        return $invitation;
+    }
+
+    /** Comptes actifs + invitations en attente ne dépassent pas la limite de l'abonnement. */
+    private function verifierLimite(Utilisateur $acteur): void
+    {
+        $limite = $acteur->organisation->abonnementEnVigueur?->limiteUtilisateurs();
+
+        if ($limite === null) {
+            return;
+        }
+
+        $occupes = Utilisateur::where('organisation_id', $acteur->organisation_id)->whereIn('statut', ['actif', 'invite'])->count();
+
+        if ($occupes >= $limite) {
+            throw ValidationException::withMessages([
+                'email' => "Votre abonnement est limité à {$limite} utilisateurs (invitations en attente comprises). Désactivez un compte ou augmentez votre offre.",
+            ]);
+        }
+    }
+}

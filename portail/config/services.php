@@ -42,6 +42,11 @@ return [
         'client_id' => env('KEYCLOAK_CLIENT_ID', 'portail'),
         'client_secret' => env('KEYCLOAK_CLIENT_SECRET'),
         'redirect' => env('KEYCLOAK_REDIRECT_URI'),
+        // Compte technique (client credentials) pour l'API d'administration : invitations, synchronisation
+        'admin_client_id' => env('KEYCLOAK_ADMIN_CLIENT_ID', 'portail-admin'),
+        'admin_client_secret' => env('KEYCLOAK_ADMIN_CLIENT_SECRET'),
+        // Durée de validité du lien d'invitation (secondes) : 72 h (F-21)
+        'duree_invitation' => 72 * 3600,
     ],
 
 ];

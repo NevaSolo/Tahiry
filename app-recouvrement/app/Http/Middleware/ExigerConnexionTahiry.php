@@ -58,6 +58,7 @@ class ExigerConnexionTahiry
 
         // Disponibles pour les vues : liste des outils (sélecteur) et rôle confirmé par le portail
         $requete->attributes->set('outils_tahiry', $outils);
+        $requete->attributes->set('organisation_tahiry', $this->portail->organisation);
         $requete->attributes->set('role_portail_outil', $cetOutil['role'] ?? null);
 
         return $suite($requete);

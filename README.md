@@ -24,7 +24,7 @@ composer install
 npm install
 php artisan key:generate
 php artisan migrate --seed    # tables + catalogue + données de démo
-npm run build
+npm run build                 # publie aussi les composants de ui-commune dans public/ui
 
 # 3. Outil Recouvrement
 cd ../app-recouvrement
@@ -78,8 +78,8 @@ Les ports 3306, 3307, 8000 et 8080 sont évités car souvent occupés (WAMP, aut
 | [infra/](infra/) | `docker-compose.yml` de développement, initialisation MySQL | ✅ |
 | [auth/](auth/) | Realm Keycloak `tahiry` (clients, rôles, comptes de test) et thème de connexion | ✅ |
 | [portail/](portail/) | Portail : Laravel 12 + Inertia + React + Tailwind | ✅ connexion SSO, lanceur, API `/api/me/apps` |
-| [app-recouvrement/](app-recouvrement/) | Outil Recouvrement : Laravel 12 + Blade | ✅ connexion SSO et droits (écrans métier à venir) |
-| [ui-commune/](ui-commune/) | Sélecteur d'applications commun (Web Component) | ⏳ à faire |
+| [app-recouvrement/](app-recouvrement/) | Outil Recouvrement : Laravel 12 + Blade | ✅ connexion SSO, droits, 22 tests (écrans métier à venir) |
+| [ui-commune/](ui-commune/) | Sélecteur d'applications commun `<tahiry-selecteur>` (Web Component), publié par le portail sous `/ui/` | ✅ |
 | `app-credit/`, `app-rapprochement/`, `app-kyc/`, `app-reclamations/`, `app-paie/`, `app-saisie/` | Autres outils | ⏳ à faire |
 
 ## Comment fonctionne la connexion unique
@@ -100,8 +100,9 @@ Les ports 3306, 3307, 8000 et 8080 sont évités car souvent occupés (WAMP, aut
 ## Commandes utiles
 
 ```bash
-# Tests du portail
+# Tests (portail : 68, outil Recouvrement : 22)
 cd portail && php artisan test
+cd app-recouvrement && php artisan test
 
 # Réinitialiser la base du portail avec les données de démo
 cd portail && php artisan migrate:fresh --seed

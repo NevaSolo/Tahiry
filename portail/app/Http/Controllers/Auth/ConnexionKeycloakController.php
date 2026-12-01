@@ -69,7 +69,7 @@ class ConnexionKeycloakController extends Controller
             $utilisateur = $rattacher->executer(
                 $identite->getId(),
                 $identite->getEmail(),
-                (array) ($identite->user['organisations'] ?? $contenuIdToken['organisations'] ?? []),
+                $this->keycloak->organisations((array) ($identite->user['groupes'] ?? $contenuIdToken['groupes'] ?? [])),
             );
         } catch (ConnexionRefusee $refus) {
             // Ferme aussi la session Keycloak, sinon l'utilisateur serait reconnecté en boucle

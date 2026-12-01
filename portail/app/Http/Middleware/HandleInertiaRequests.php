@@ -64,6 +64,11 @@ class HandleInertiaRequests extends Middleware
                     ] : null;
                 },
             ],
+            // Outils pour le sélecteur d'applications commun (<tahiry-selecteur>) de l'en-tête
+            'selecteur' => fn () => $request->user() ? [
+                'organisation' => $request->user()->organisation->nom,
+                'outils' => app(\App\Services\OutilsUtilisateur::class)->pourSelecteur($request->user()),
+            ] : null,
             // Messages flash affichés par l'interface (succès, erreur…)
             'flash' => [
                 'succes' => fn () => $request->session()->get('succes'),

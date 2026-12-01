@@ -1,18 +1,7 @@
+import { libelleRoleOutil } from '../lib/roles';
 import Badge from './Badge';
 import Icone from './Icone';
 import IconeOutil from './IconeOutil';
-
-const LIBELLES_ROLES = {
-    administrateur: 'Administrateur',
-    superviseur: 'Superviseur',
-    agent: 'Agent',
-    lecture: 'Lecture seule',
-    analyste: 'Analyste',
-    comite: 'Comité',
-    comptable: 'Comptable',
-    conformite: 'Conformité',
-    gestionnaire_paie: 'Gestionnaire de paie',
-};
 
 /**
  * Carte d'un outil dans le lanceur.
@@ -52,7 +41,7 @@ export default function CarteOutil({ outil, onOuvrirFiche }) {
             </div>
 
             {outil.role && (
-                <p className="mt-2 text-[11px] text-secondaire">Votre rôle : {LIBELLES_ROLES[outil.role] ?? outil.role}</p>
+                <p className="mt-2 text-[11px] text-secondaire">Votre rôle : {libelleRoleOutil(outil.role)}</p>
             )}
         </>
     );

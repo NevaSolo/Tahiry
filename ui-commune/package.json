@@ -1,0 +1,10 @@
+{
+    "name": "tahiry-ui-commune",
+    "version": "1.0.0",
+    "private": true,
+    "description": "Composants web communs de la plateforme Tahiry (sélecteur d'applications)",
+    "type": "module",
+    "scripts": {
+        "publier": "node scripts/publier.mjs"
+    }
+}

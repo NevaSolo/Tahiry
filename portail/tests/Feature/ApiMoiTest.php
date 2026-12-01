@@ -71,7 +71,9 @@ class ApiMoiTest extends TestCase
         $this->assertCount(7, $outils);
         $this->assertSame('actif', $outils['recouvrement']['etat']);
         $this->assertSame('administrateur', $outils['recouvrement']['role']);
-        $this->assertSame('http://localhost:8101', $outils['recouvrement']['url']);
+        // Ouverture via le portail (journal d'audit), qui redirige ensuite vers l'outil
+        $this->assertStringEndsWith('/outils/recouvrement/ouvrir', $outils['recouvrement']['url']);
+        $this->assertSame('IMF Fanilo', $reponse->json('organisation'));
         $this->assertSame('non_souscrit', $outils['kyc']['etat']);
         // Outil non ouvrable : renvoie vers sa fiche dans le portail
         $this->assertStringContainsString('?outil=kyc', $outils['kyc']['url']);

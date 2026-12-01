@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use RuntimeException;
@@ -21,10 +22,16 @@ class Portail
      */
     public function outils(string $jetonAcces): ?array
     {
-        $reponse = Http::withToken($jetonAcces)
-            ->acceptJson()
-            ->timeout(5)
-            ->get(config('services.portail.url').'/api/me/apps');
+        try {
+            $reponse = Http::withToken($jetonAcces)
+                ->acceptJson()
+                ->timeout(5)
+                ->get(config('services.portail.url').'/api/me/apps');
+        } catch (ConnectionException $e) {
+            // Portail arrêté ou réseau coupé : même traitement qu'une réponse en erreur (page 503 explicite)
+            Log::error('Portail injoignable', ['erreur' => $e->getMessage()]);
+            throw new RuntimeException('Portail injoignable', previous: $e);
+        }
 
         if ($reponse->status() === 401) {
             return null;
@@ -35,8 +42,13 @@ class Portail
             throw new RuntimeException('Portail indisponible');
         }
 
+        $this->organisation = $reponse->json('organisation');
+
         return $reponse->json('donnees', []);
     }
+
+    /** Nom de l'organisation de l'utilisateur, renvoyé par le dernier appel à outils(). */
+    public ?string $organisation = null;
 
     /** Ligne de cet outil dans la réponse du portail. */
     public function cetOutil(array $outils): ?array

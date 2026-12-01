@@ -2,7 +2,9 @@
 
 namespace App\Actions;
 
+use App\Actions\Utilisateurs\GererInvitations;
 use App\Exceptions\ConnexionRefusee;
+use App\Jobs\SynchroniserUtilisateurKeycloak;
 use App\Models\JournalAudit;
 use App\Models\Utilisateur;
 
@@ -17,6 +19,8 @@ use App\Models\Utilisateur;
  */
 class RattacherUtilisateurKeycloak
 {
+    public function __construct(private readonly GererInvitations $invitations) {}
+
     /**
      * @param  array<int, string>  $organisationsJeton  codes des groupes /organisations/<code>
      */
@@ -36,6 +40,15 @@ class RattacherUtilisateurKeycloak
         if (! $utilisateur) {
             $this->refuser('compte_inconnu', null,
                 "Votre compte n'est rattaché à aucune organisation sur Tahiry. Demandez une invitation à votre administrateur.");
+        }
+
+        // Première connexion d'un invité : l'invitation est acceptée (refus si elle a expiré ou été annulée)
+        if ($utilisateur->statut === 'invite') {
+            try {
+                $this->invitations->accepter($utilisateur);
+            } catch (ConnexionRefusee $refus) {
+                $this->refuser($refus->motif, $utilisateur, $refus->getMessage());
+            }
         }
 
         if (! $utilisateur->estActif()) {
@@ -61,6 +74,9 @@ class RattacherUtilisateurKeycloak
         ])->save();
 
         JournalAudit::consigner('connexion', $utilisateur, apres: ['premiere_connexion' => $premiereConnexion]);
+
+        // Corrige tout écart éventuel entre le portail et Keycloak (rôles, accès)
+        SynchroniserUtilisateurKeycloak::dispatch($utilisateur->id);
 
         return $utilisateur;
     }

@@ -23,7 +23,26 @@ realm dans la console (ou repartir d'une base vide) pour qu'il soit réimporté.
 
 **Rôles du realm (rôles portail) :** `super_admin`, `admin_organisation`, `facturation`, `utilisateur`
 
-**Organisations :** groupes `/organisations/<code>`, transmis dans le jeton sous la clé `organisations`.
+### Rôles portés par des groupes
+
+Les rôles ne sont **jamais attribués directement** aux comptes : ils viennent de groupes qui les portent.
+
+| Groupe | Porte | Sert à |
+|---|---|---|
+| `/organisations/<code>` | — | Organisation de l'utilisateur |
+| `/roles-portail/<rôle>` | rôle de realm du même nom | Rôle portail |
+| `/outils/<code outil>/<rôle>` | rôle du client de l'outil (ex. `app-recouvrement` → `agent`) | Rôle dans un outil |
+
+Le **portail est la seule source de vérité** : à chaque modification (rôle, accès, désactivation, invitation) et à
+chaque connexion, il recopie l'état de l'utilisateur dans Keycloak en ajoutant ou retirant le compte dans ces groupes
+(tâche en file d'attente `SynchroniserUtilisateurKeycloak`). Un compte désactivé dans le portail est désactivé dans
+Keycloak et ses sessions sont fermées. Resynchronisation manuelle : `php artisan tahiry:synchroniser-keycloak --tous`.
+
+**Pour brancher un nouvel outil :** créer son client, ses rôles, puis les groupes `/outils/<code>/<rôle>` portant ces
+rôles (dans ce fichier et dans Keycloak). Tant que les groupes n'existent pas, la synchronisation les signale sans bloquer.
+
+Le jeton contient la revendication **`groupes`** (chemins complets). Les applications n'en retiennent comme
+organisation que les chemins `/organisations/<code>`.
 
 **Clients OIDC :**
 
@@ -31,9 +50,11 @@ realm dans la console (ou repartir d'une base vide) pour qu'il soit réimporté.
 |---|---|---|---|
 | `portail` | Portail Tahiry | http://localhost:8100 | — |
 | `app-recouvrement` | Outil Recouvrement | http://localhost:8101 | `administrateur`, `superviseur`, `agent`, `lecture` |
+| `portail-admin` | Compte technique du portail (sans connexion) | — | Droits `realm-management` : `manage-users`, `view-users`, `query-users`, `query-groups` uniquement |
 
-Les deux clients sont confidentiels (secret), avec PKCE (S256) et déconnexion globale par le canal du navigateur
-(`/auth/deconnexion-sso` sur chaque application).
+Les clients `portail` et `app-recouvrement` sont confidentiels (secret), avec PKCE (S256) et déconnexion globale par
+le canal du navigateur (`/auth/deconnexion-sso` sur chaque application). `portail-admin` n'a ni connexion
+utilisateur ni accès à la configuration des applications (volontairement pas de `view-clients`, qui exposerait leurs secrets).
 
 ## Thème de connexion « tahiry »
 

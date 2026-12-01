@@ -3,6 +3,8 @@
     "private": true,
     "type": "module",
     "scripts": {
+        "predev": "node ../ui-commune/scripts/publier.mjs",
+        "prebuild": "node ../ui-commune/scripts/publier.mjs",
         "build": "vite build",
         "dev": "vite"
     },

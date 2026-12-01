@@ -57,6 +57,27 @@ class OutilsUtilisateur
         })->values()->all();
     }
 
+    /**
+     * Format du sélecteur d'applications (<tahiry-selecteur>) et de GET /api/me/apps.
+     * Outil ouvrable : ouverture via le portail (journal d'audit), qui redirige vers l'outil.
+     * Sinon : fiche de l'outil dans le portail.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function pourSelecteur(Utilisateur $utilisateur): array
+    {
+        return collect($this->lister($utilisateur))->map(fn (array $o) => [
+            'code' => $o['code'],
+            'sigle' => $o['sigle'],
+            'nom' => $o['nom'],
+            'couleur' => $o['couleur'],
+            'etat' => $o['etat'],
+            'ouvrable' => $o['ouvrable'],
+            'role' => $o['role'],
+            'url' => $o['ouvrable'] ? $o['urlOuverture'] : route('accueil', ['outil' => $o['code']]),
+        ])->values()->all();
+    }
+
     /** Vérifie si l'utilisateur peut ouvrir un outil donné. */
     public function peutOuvrir(Utilisateur $utilisateur, Outil $outil): bool
     {

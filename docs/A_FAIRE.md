@@ -12,12 +12,32 @@ Point au 1er décembre 2026, fin de la journée 1. Référence des exigences : [
 - Outil Recouvrement minimal : connexion SSO sans ressaisie, vérification des droits auprès du portail,
   sélecteur d'applications (maquette 6).
 
-## Priorité 1 : demain
+## Réalisé ensuite
+
+- ✅ **Écran Utilisateurs** (F-20, F-22, F-23, maquette 4) : liste, filtres, rôle portail et rôles par outil,
+  désactivation et réactivation, règles (dernier administrateur, limite de l'abonnement), 16 tests.
+- ✅ **Invitations** (F-21) : création du compte local « invité » et du compte Keycloak sans mot de passe, e-mail
+  Keycloak « choisir mon mot de passe » valable 72 h, renvoi, annulation, activation à la première connexion,
+  14 tests. Nouveau client Keycloak technique `portail-admin` (gestion des utilisateurs uniquement).
+
+- ✅ **Synchronisation portail → Keycloak** (F-23) : rôles portés par des groupes Keycloak, tâche en file d'attente
+  à chaque modification et connexion, désactivation = compte Keycloak désactivé + sessions fermées, commande
+  `tahiry:synchroniser-keycloak`, revendication `groupes` (chemins complets) dans les jetons, 13 tests.
+
+- ✅ **Sélecteur d'applications commun** (F-72, maquette 6) : composant web `<tahiry-selecteur>` sans dépendance
+  (`ui-commune/`), publié par le portail sous `/ui/`, utilisé par le portail (React) et l'outil Recouvrement (Blade).
+  Ouvertures d'outils toujours via le portail (journal d'audit). Clavier, mobile, contrôle des URL reçues.
+
+- ✅ **Tests de l'outil Recouvrement** : 22 tests (connexion, retour Keycloak, jeton expiré, droits confirmés par le
+  portail, portail en erreur ou injoignable, déconnexions, CSRF, sélecteur). Défaut corrigé : portail arrêté → erreur
+  500 brute au lieu de la page « Portail Tahiry injoignable ».
+
+## Priorité 1 : prochaine séance
 
 | # | Tâche | Exigences | Remarque |
 |---|---|---|---|
-| 1 | **Écran Utilisateurs** : liste, invitation par e-mail (lien 72 h, Mailpit), rôle portail et rôle par outil, désactivation | F-20 à F-23, maquette 4 | Crée aussi le compte dans Keycloak (API d'administration) |
-| 2 | **Synchronisation portail → Keycloak** des accès aux outils (rôles des clients) | — | Aujourd'hui les rôles d'outil existent à deux endroits (`acces_outils` et Keycloak) : le portail doit devenir la seule source |
+| 2 bis | **E-mail d'invitation aux couleurs Tahiry** (thème d'e-mail Keycloak) | F-21 | L'e-mail actuel est le modèle Keycloak par défaut : objet « Mettre à jour votre compte » |
+| 2 ter | **Comptes de démo sans compte Keycloak** (Fara, Nirina, Mamy) : leur envoyer une invitation, ou une commande pour créer les comptes manquants | — | Ils n'existent que dans le portail |
 | 3 | **Composant `ui-commune`** : sélecteur d'applications en Web Component, chargé par le portail et tous les outils | F-72 | Remplace la version Blade de l'outil Recouvrement |
 | 4 | **Tests automatiques de l'outil Recouvrement** (connexion, refus d'accès, déconnexion SSO) | — | Seul le scénario navigateur le couvre aujourd'hui |
 

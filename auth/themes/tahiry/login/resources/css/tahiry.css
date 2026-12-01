@@ -114,6 +114,9 @@ input[aria-invalid='true'] { border-color: var(--erreur); }
 }
 .afficher-mdp:hover { background: var(--primaire-clair); }
 
+/* Boutons « afficher le mot de passe » des gabarits hérités (icônes absentes du thème) : masqués */
+button[data-password-toggle] { display: none; }
+
 .erreur-champ, .kc-feedback-text, span[id^='input-error'] { display: block; margin-top: 6px; font-size: 13px; color: var(--erreur); }
 
 .options { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 4px 0 24px; font-size: 14px; }

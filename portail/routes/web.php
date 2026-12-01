@@ -1,7 +1,9 @@
 <?php
 
 use App\Http\Controllers\Auth\ConnexionKeycloakController;
+use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\LanceurController;
+use App\Http\Controllers\UtilisateurController;
 use Illuminate\Support\Facades\Route;
 
 // --- Connexion unique (Keycloak) ---
@@ -20,4 +22,17 @@ Route::middleware(['auth', 'compte.actif'])->group(function () {
     Route::post('/outils/{outil:code}/demande-demo', [LanceurController::class, 'demanderDemo'])
         ->middleware('throttle:10,1')
         ->name('outils.demande-demo');
+
+    // Utilisateurs de l'organisation (maquette 4) : administrateurs uniquement (UtilisateurPolicy)
+    Route::get('/utilisateurs', [UtilisateurController::class, 'index'])->name('utilisateurs.index');
+    Route::patch('/utilisateurs/{utilisateur}', [UtilisateurController::class, 'update'])->name('utilisateurs.update');
+    Route::post('/utilisateurs/{utilisateur}/desactiver', [UtilisateurController::class, 'desactiver'])->name('utilisateurs.desactiver');
+    Route::post('/utilisateurs/{utilisateur}/reactiver', [UtilisateurController::class, 'reactiver'])->name('utilisateurs.reactiver');
+
+    // Invitations (F-21) : limitées pour éviter l'envoi massif d'e-mails
+    Route::middleware('throttle:20,1')->group(function () {
+        Route::post('/invitations', [InvitationController::class, 'store'])->name('invitations.store');
+        Route::post('/utilisateurs/{utilisateur}/invitation/renvoyer', [InvitationController::class, 'renvoyer'])->name('invitations.renvoyer');
+        Route::delete('/utilisateurs/{utilisateur}/invitation', [InvitationController::class, 'annuler'])->name('invitations.annuler');
+    });
 });

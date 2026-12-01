@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Models\Concerns\HorodatageFrancais;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
@@ -62,6 +63,12 @@ class Utilisateur extends Authenticatable
             ->using(AccesOutil::class)
             ->withPivot('role')
             ->withTimestamps('cree_le', 'modifie_le');
+    }
+
+    /** Invitation en cours (ni acceptée ni annulée), pour un compte au statut « invite ». */
+    public function invitationEnAttente(): HasOne
+    {
+        return $this->hasOne(Invitation::class, 'utilisateur_id')->whereNull('acceptee_le')->whereNull('annulee_le')->latestOfMany();
     }
 
     public function getNomCompletAttribute(): string

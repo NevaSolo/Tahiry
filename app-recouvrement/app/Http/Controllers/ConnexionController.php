@@ -59,7 +59,11 @@ class ConnexionController extends Controller
                 'identifiant' => $identite->getId(),
                 'nom' => $identite->getName(),
                 'email' => $identite->getEmail(),
-                'organisations' => $acces['organisations'] ?? [],
+                // Revendication « groupes » (chemins complets) : seuls les groupes /organisations/<code> comptent
+                'organisations' => array_values(array_map(
+                    fn (string $g) => substr($g, strlen('/organisations/')),
+                    array_filter($acces['groupes'] ?? [], fn ($g) => is_string($g) && str_starts_with($g, '/organisations/') && substr_count($g, '/') === 2),
+                )),
                 // Rôle dans CET outil, porté par le jeton (resource_access.app-recouvrement.roles)
                 'roles' => $acces['resource_access'][$clientId]['roles'] ?? [],
             ],

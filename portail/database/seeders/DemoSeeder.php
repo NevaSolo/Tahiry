@@ -69,5 +69,31 @@ class DemoSeeder extends Seeder
         $rado->outils()->sync([
             $outil('recouvrement') => ['role' => 'agent'],
         ]);
+
+        // Comptes supplémentaires pour l'écran Utilisateurs (maquette 4). Ils n'existent pas dans Keycloak :
+        // ils ne peuvent pas se connecter tant que la synchronisation portail → Keycloak n'est pas faite.
+        $antsirabe = Agence::where('organisation_id', $fanilo->id)->where('nom', 'Agence Antsirabe')->first();
+
+        $fara = Utilisateur::updateOrCreate(['email' => 'fara@exemple.mg'], [
+            'organisation_id' => $fanilo->id, 'agence_id' => $antsirabe->id, 'prenom' => 'Fara', 'nom' => 'Rasoa',
+            'role_portail' => Utilisateur::ROLE_UTILISATEUR, 'statut' => 'actif',
+        ]);
+        $fara->outils()->sync([
+            $outil('recouvrement') => ['role' => 'superviseur'],
+            $outil('credit') => ['role' => 'analyste'],
+        ]);
+
+        Utilisateur::updateOrCreate(['email' => 'nirina@exemple.mg'], [
+            'organisation_id' => $fanilo->id, 'agence_id' => $siege->id, 'prenom' => 'Nirina', 'nom' => 'Ravelo',
+            'role_portail' => Utilisateur::ROLE_FACTURATION, 'statut' => 'actif',
+        ]);
+
+        $mamy = Utilisateur::updateOrCreate(['email' => 'mamy@exemple.mg'], [
+            'organisation_id' => $fanilo->id, 'agence_id' => $antsirabe->id, 'prenom' => 'Mamy', 'nom' => 'Randria',
+            'role_portail' => Utilisateur::ROLE_UTILISATEUR, 'statut' => 'desactive',
+        ]);
+        $mamy->outils()->sync([
+            $outil('rapprochement') => ['role' => 'lecture'],
+        ]);
     }
 }
