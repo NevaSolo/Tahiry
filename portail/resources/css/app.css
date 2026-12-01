@@ -1,0 +1,66 @@
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source '../**/*.blade.php';
+@source '../**/*.{js,jsx}';
+
+/*
+ * Charte graphique Tahiry (cahier des charges, section 5)
+ * Utilisation : bg-primaire, text-encre, border-bordure, bg-outil-recouvrement…
+ */
+@theme {
+    --font-sans: 'Inter', 'Segoe UI', Roboto, -apple-system, ui-sans-serif, system-ui, sans-serif;
+
+    /* Couleurs principales */
+    --color-primaire: #0f766e;          /* Vert Ravinala */
+    --color-primaire-fonce: #115e59;
+    --color-primaire-clair: #ccfbf1;
+    --color-accent: #e07a2e;            /* Orange latérite */
+    --color-accent-fonce: #9a4a12;      /* texte sur fond orange clair */
+    --color-accent-clair: #fdebdc;
+
+    /* Neutres */
+    --color-encre: #0f172a;
+    --color-texte: #334155;
+    --color-secondaire: #64748b;
+    --color-bordure: #e2e8f0;
+    --color-fond: #f8fafc;
+
+    /* Statuts */
+    --color-succes: #16a34a;
+    --color-succes-clair: #dcfce7;
+    --color-avertissement: #d97706;
+    --color-avertissement-clair: #fef3c7;
+    --color-erreur: #dc2626;
+    --color-erreur-clair: #fee2e2;
+    --color-info: #2563eb;
+    --color-info-clair: #dbeafe;
+
+    /* Identité des outils */
+    --color-outil-recouvrement: #ea580c;
+    --color-outil-credit: #2563eb;
+    --color-outil-rapprochement: #0891b2;
+    --color-outil-kyc: #7c3aed;
+    --color-outil-reclamations: #ca8a04;
+    --color-outil-paie: #16a34a;
+    --color-outil-saisie: #db2777;
+
+    /* Rayons (champs et boutons 4 px, cartes 6 px, modales 10 px) */
+    --radius-champ: 4px;
+    --radius-carte: 6px;
+    --radius-modale: 10px;
+}
+
+@layer base {
+    html {
+        font-feature-settings: 'cv11', 'ss01';
+    }
+    body {
+        @apply bg-fond text-texte antialiased;
+    }
+    /* Chiffres tabulaires pour les montants */
+    .montant {
+        font-variant-numeric: tabular-nums;
+    }
+}

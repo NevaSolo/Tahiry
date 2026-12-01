@@ -1,0 +1,185 @@
+import { Link, router, usePage } from '@inertiajs/react';
+import { useEffect, useRef, useState } from 'react';
+import Icone from '../Components/Icone';
+import IconeOutil from '../Components/IconeOutil';
+
+/**
+ * Mise en page du portail (maquette 2) : en-tête, menu latéral selon le rôle, messages flash.
+ * Les entrées « bientôt » correspondent aux écrans des prochains lots.
+ */
+function entreesMenu(utilisateur) {
+    const admin = utilisateur.estAdminOrganisation;
+    const facturation = admin || utilisateur.rolePortail === 'facturation';
+
+    return [
+        { libelle: 'Accueil', icone: 'accueil', href: '/', visible: true },
+        { libelle: 'Mes outils', icone: 'grille', href: '/#outils', visible: true },
+        { libelle: 'Utilisateurs', icone: 'utilisateurs', visible: admin, bientot: true },
+        { libelle: 'Abonnements', icone: 'abonnement', visible: facturation, bientot: true },
+        { libelle: 'Facturation', icone: 'facture', visible: facturation, bientot: true },
+        { libelle: "Journal d'audit", icone: 'journal', visible: admin, bientot: true },
+        { libelle: 'Support', icone: 'aide', visible: true, bientot: true },
+        { libelle: 'Paramètres', icone: 'parametres', visible: admin, bientot: true },
+    ].filter((e) => e.visible);
+}
+
+function MessagesFlash() {
+    const { flash } = usePage().props;
+    const [visible, setVisible] = useState(null);
+
+    useEffect(() => {
+        const message = flash.succes ? { type: 'succes', texte: flash.succes } : flash.erreur ? { type: 'erreur', texte: flash.erreur } : null;
+        setVisible(message);
+        if (message) {
+            const minuterie = setTimeout(() => setVisible(null), 7000);
+            return () => clearTimeout(minuterie);
+        }
+    }, [flash.succes, flash.erreur]);
+
+    if (!visible) return null;
+
+    const couleurs = visible.type === 'succes' ? 'bg-succes-clair text-succes border-succes' : 'bg-erreur-clair text-erreur border-erreur';
+
+    return (
+        <div role="status" className="fixed top-4 right-4 left-4 z-50 sm:left-auto sm:max-w-md">
+            <div className={`flex items-start gap-3 rounded-carte border-l-4 px-4 py-3 text-sm font-medium shadow-lg ${couleurs}`}>
+                <Icone nom={visible.type === 'succes' ? 'coche' : 'alerte'} className="mt-0.5 h-4 w-4 shrink-0" />
+                <p className="flex-1">{visible.texte}</p>
+                <button type="button" onClick={() => setVisible(null)} aria-label="Fermer le message">
+                    <Icone nom="fermer" className="h-4 w-4" />
+                </button>
+            </div>
+        </div>
+    );
+}
+
+function MenuUtilisateur({ utilisateur }) {
+    const [ouvert, setOuvert] = useState(false);
+    const ref = useRef(null);
+
+    useEffect(() => {
+        const fermer = (e) => ref.current && !ref.current.contains(e.target) && setOuvert(false);
+        document.addEventListener('mousedown', fermer);
+        return () => document.removeEventListener('mousedown', fermer);
+    }, []);
+
+    return (
+        <div className="relative" ref={ref}>
+            <button
+                type="button"
+                onClick={() => setOuvert(!ouvert)}
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-primaire text-xs font-bold text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-primaire focus-visible:ring-offset-2"
+                aria-label="Menu du compte"
+                aria-expanded={ouvert}
+            >
+                {utilisateur.initiales}
+            </button>
+            {ouvert && (
+                <div className="absolute right-0 z-40 mt-2 w-64 rounded-carte border border-bordure bg-white py-2 shadow-lg">
+                    <div className="border-b border-bordure px-4 pb-2">
+                        <p className="text-sm font-semibold text-encre">{utilisateur.nomComplet}</p>
+                        <p className="truncate text-xs text-secondaire">{utilisateur.email}</p>
+                    </div>
+                    <button
+                        type="button"
+                        onClick={() => router.post('/deconnexion')}
+                        className="mt-1 flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-texte hover:bg-fond"
+                    >
+                        <Icone nom="sortie" className="h-4 w-4" />
+                        Se déconnecter
+                    </button>
+                </div>
+            )}
+        </div>
+    );
+}
+
+export default function LayoutPortail({ children, recherche, onRecherche }) {
+    const { auth } = usePage().props;
+    const utilisateur = auth.utilisateur;
+    const [menuMobile, setMenuMobile] = useState(false);
+    const cheminActuel = typeof window !== 'undefined' ? window.location.pathname : '/';
+
+    const menu = (
+        <nav className="space-y-1 p-3" aria-label="Menu principal">
+            {entreesMenu(utilisateur).map((e) => {
+                const actif = e.href === '/' && cheminActuel === '/';
+                const classes = `flex w-full items-center gap-3 rounded-champ px-3 py-2 text-sm ${
+                    actif ? 'bg-primaire-clair font-semibold text-primaire-fonce' : 'text-texte'
+                }`;
+
+                return e.bientot ? (
+                    <span key={e.libelle} className={`${classes} cursor-default opacity-60`} title="Disponible prochainement">
+                        <Icone nom={e.icone} className="h-[18px] w-[18px]" />
+                        <span className="flex-1">{e.libelle}</span>
+                        <span className="text-[10px] font-medium text-secondaire">bientôt</span>
+                    </span>
+                ) : (
+                    <Link key={e.libelle} href={e.href} className={`${classes} hover:bg-white`} onClick={() => setMenuMobile(false)}>
+                        <Icone nom={e.icone} className="h-[18px] w-[18px]" />
+                        {e.libelle}
+                    </Link>
+                );
+            })}
+        </nav>
+    );
+
+    return (
+        <div className="min-h-screen bg-white">
+            <MessagesFlash />
+
+            {/* En-tête */}
+            <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-bordure bg-white px-4 lg:px-6">
+                <button type="button" className="text-texte lg:hidden" onClick={() => setMenuMobile(!menuMobile)} aria-label="Ouvrir le menu">
+                    <Icone nom="menu" className="h-6 w-6" />
+                </button>
+                <Link href="/" className="flex items-center gap-2.5">
+                    <IconeOutil code="T" couleur="#0f766e" taille={32} />
+                    <span className="text-lg font-bold text-encre">Tahiry</span>
+                </Link>
+
+                {onRecherche && (
+                    <label className="mx-auto hidden w-full max-w-md items-center gap-2 rounded-full border border-bordure bg-fond px-4 py-2 md:flex">
+                        <Icone nom="recherche" className="h-4 w-4 text-secondaire" />
+                        <input
+                            type="search"
+                            value={recherche}
+                            onChange={(e) => onRecherche(e.target.value)}
+                            placeholder="Rechercher un outil…"
+                            className="w-full bg-transparent text-sm text-encre placeholder:text-secondaire focus:outline-none"
+                        />
+                    </label>
+                )}
+
+                <div className="ml-auto flex items-center gap-4">
+                    <button type="button" className="relative text-secondaire hover:text-encre" aria-label="Notifications" title="Notifications (bientôt)">
+                        <Icone nom="cloche" className="h-5 w-5" />
+                    </button>
+                    <span className="hidden text-sm font-semibold text-encre sm:block">{utilisateur.organisation.nom}</span>
+                    <MenuUtilisateur utilisateur={utilisateur} />
+                </div>
+            </header>
+
+            <div className="flex">
+                {/* Menu latéral : fixe sur grand écran, tiroir sur mobile */}
+                <aside className="hidden min-h-[calc(100vh-4rem)] w-60 shrink-0 border-r border-bordure bg-fond lg:block">{menu}</aside>
+                {menuMobile && (
+                    <div className="fixed inset-0 z-40 lg:hidden">
+                        <div className="absolute inset-0 bg-encre/40" onClick={() => setMenuMobile(false)} />
+                        <aside className="relative h-full w-64 bg-fond shadow-xl">
+                            <div className="flex h-16 items-center justify-between border-b border-bordure px-4">
+                                <span className="font-bold text-encre">Menu</span>
+                                <button type="button" onClick={() => setMenuMobile(false)} aria-label="Fermer le menu">
+                                    <Icone nom="fermer" className="h-5 w-5" />
+                                </button>
+                            </div>
+                            {menu}
+                        </aside>
+                    </div>
+                )}
+
+                <main className="min-w-0 flex-1 px-4 py-6 lg:px-8">{children}</main>
+            </div>
+        </div>
+    );
+}

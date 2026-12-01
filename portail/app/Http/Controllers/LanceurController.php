@@ -1,0 +1,125 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\DemandeDemo;
+use App\Models\JournalAudit;
+use App\Models\Outil;
+use App\Models\Utilisateur;
+use App\Services\OutilsUtilisateur;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as ReponseHttp;
+
+/** Lanceur d'outils (page d'accueil du portail, maquette 2). */
+class LanceurController extends Controller
+{
+    /** Actions du journal affichées dans « Activité récente ». */
+    private const ACTIONS_ACTIVITE = ['connexion', 'ouverture_outil', 'demande_demo'];
+
+    public function __construct(private readonly OutilsUtilisateur $outils) {}
+
+    public function index(Request $requete): Response
+    {
+        /** @var Utilisateur $utilisateur */
+        $utilisateur = $requete->user();
+        $abonnement = $utilisateur->organisation->abonnementEnVigueur;
+
+        return Inertia::render('Lanceur', [
+            'outils' => $this->outils->lister($utilisateur),
+            // Le détail de l'abonnement n'est montré qu'aux administrateurs et à la facturation
+            'abonnement' => $abonnement && $this->voitAbonnement($utilisateur) ? [
+                'offre' => $abonnement->offre->nom,
+                'finLe' => $abonnement->fin_le->toDateString(),
+                'joursRestants' => $abonnement->joursRestants(),
+                'enDelaiDeGrace' => $abonnement->estEnDelaiDeGrace(),
+            ] : null,
+            'activite' => $this->activiteRecente($utilisateur),
+            // Fiche à ouvrir directement (lien depuis le sélecteur d'applications d'un outil)
+            'outilDemande' => $requete->query('outil'),
+        ]);
+    }
+
+    /** Ouverture d'un outil : contrôle d'accès, journal, puis redirection vers l'outil. */
+    public function ouvrir(Request $requete, Outil $outil): ReponseHttp
+    {
+        $utilisateur = $requete->user();
+
+        if (! $this->outils->peutOuvrir($utilisateur, $outil)) {
+            return redirect()->route('accueil')
+                ->with('erreur', "Vous n'avez pas accès à l'outil « {$outil->nom} ».");
+        }
+
+        JournalAudit::consigner('ouverture_outil', $utilisateur, $outil);
+
+        return redirect()->away($outil->url);
+    }
+
+    /** Demande de démonstration d'un outil non souscrit. */
+    public function demanderDemo(Request $requete, Outil $outil): RedirectResponse
+    {
+        $donnees = $requete->validate([
+            'message' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $utilisateur = $requete->user();
+
+        $dejaEnCours = DemandeDemo::where('organisation_id', $utilisateur->organisation_id)
+            ->where('outil_id', $outil->id)
+            ->whereIn('statut', DemandeDemo::STATUTS_OUVERTS)
+            ->exists();
+
+        if ($dejaEnCours) {
+            return back()->with('succes', "Une demande de démonstration pour « {$outil->nom} » est déjà en cours. Un conseiller vous recontacte.");
+        }
+
+        $demande = DemandeDemo::create([
+            'organisation_id' => $utilisateur->organisation_id,
+            'utilisateur_id' => $utilisateur->id,
+            'outil_id' => $outil->id,
+            'message' => $donnees['message'] ?? null,
+        ]);
+
+        JournalAudit::consigner('demande_demo', $utilisateur, $demande, apres: ['outil' => $outil->code]);
+
+        return back()->with('succes', "Merci ! Un conseiller Tahiry vous recontacte sous 24 h ouvrées pour une démonstration de « {$outil->nom} ».");
+    }
+
+    private function voitAbonnement(Utilisateur $utilisateur): bool
+    {
+        return $utilisateur->estAdminOrganisation() || $utilisateur->role_portail === Utilisateur::ROLE_FACTURATION;
+    }
+
+    /** @return array<int, array<string, mixed>> */
+    private function activiteRecente(Utilisateur $utilisateur): array
+    {
+        $requete = JournalAudit::with('utilisateur:id,prenom,nom')
+            ->whereIn('action', self::ACTIONS_ACTIVITE)
+            ->latest('cree_le')
+            ->latest('id')
+            ->limit(5);
+
+        // Un administrateur voit l'activité de son organisation, un utilisateur seulement la sienne
+        $utilisateur->estAdminOrganisation()
+            ? $requete->where('organisation_id', $utilisateur->organisation_id)
+            : $requete->where('utilisateur_id', $utilisateur->id);
+
+        $nomsOutils = Outil::pluck('nom', 'id');
+
+        return $requete->get()->map(fn (JournalAudit $ligne) => [
+            'id' => $ligne->id,
+            'auteur' => $ligne->utilisateur
+                ? $ligne->utilisateur->prenom.' '.mb_substr($ligne->utilisateur->nom, 0, 1).'.'
+                : 'Utilisateur supprimé',
+            'texte' => match ($ligne->action) {
+                'connexion' => 's\'est connecté au portail',
+                'ouverture_outil' => 'a ouvert '.($nomsOutils[$ligne->entite_id] ?? 'un outil'),
+                'demande_demo' => 'a demandé une démonstration',
+                default => $ligne->action,
+            },
+            'date' => $ligne->cree_le?->toIso8601String(),
+        ])->all();
+    }
+}

@@ -1,0 +1,180 @@
+{
+  "realm": "tahiry",
+  "displayName": "Tahiry",
+  "displayNameHtml": "<b>Tahiry</b>",
+  "enabled": true,
+  "loginTheme": "tahiry",
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": true,
+  "rememberMe": true,
+  "verifyEmail": false,
+  "editUsernameAllowed": false,
+  "bruteForceProtected": true,
+  "failureFactor": 5,
+  "waitIncrementSeconds": 60,
+  "maxFailureWaitSeconds": 900,
+  "passwordPolicy": "length(10) and notUsername and notEmail",
+  "internationalizationEnabled": true,
+  "supportedLocales": ["fr", "en"],
+  "defaultLocale": "fr",
+  "accessTokenLifespan": 300,
+  "ssoSessionIdleTimeout": 7200,
+  "ssoSessionMaxLifespan": 36000,
+  "ssoSessionIdleTimeoutRememberMe": 604800,
+  "ssoSessionMaxLifespanRememberMe": 2592000,
+  "smtpServer": {
+    "host": "mailpit",
+    "port": "1025",
+    "from": "no-reply@tahiry.local",
+    "fromDisplayName": "Tahiry"
+  },
+  "roles": {
+    "realm": [
+      { "name": "super_admin", "description": "Équipe Tahiry (éditeur) : back-office complet" },
+      { "name": "admin_organisation", "description": "Administrateur d'une organisation cliente" },
+      { "name": "facturation", "description": "Gestionnaire facturation d'une organisation" },
+      { "name": "utilisateur", "description": "Utilisateur standard" }
+    ],
+    "client": {
+      "app-recouvrement": [
+        { "name": "administrateur", "description": "Paramétrage de l'outil Recouvrement" },
+        { "name": "superviseur", "description": "Suivi des équipes de recouvrement" },
+        { "name": "agent", "description": "Agent de recouvrement" },
+        { "name": "lecture", "description": "Consultation seule" }
+      ]
+    }
+  },
+  "groups": [
+    {
+      "name": "organisations",
+      "subGroups": [
+        { "name": "tahiry" },
+        { "name": "imf-fanilo" }
+      ]
+    }
+  ],
+  "clients": [
+    {
+      "clientId": "portail",
+      "name": "Portail Tahiry",
+      "description": "Lanceur commun des outils",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "portail-secret-dev-a-changer",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false,
+      "serviceAccountsEnabled": false,
+      "rootUrl": "http://localhost:8100",
+      "baseUrl": "/",
+      "redirectUris": ["http://localhost:8100/*"],
+      "webOrigins": ["http://localhost:8100"],
+      "frontchannelLogout": true,
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:8100/*",
+        "frontchannel.logout.url": "http://localhost:8100/auth/deconnexion-sso"
+      },
+      "protocolMappers": [
+        {
+          "name": "organisations",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "config": {
+            "claim.name": "organisations",
+            "full.path": "false",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "app-recouvrement",
+      "name": "Recouvrement",
+      "description": "Outil de recouvrement des impayés",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "recouvrement-secret-dev-a-changer",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false,
+      "serviceAccountsEnabled": true,
+      "rootUrl": "http://localhost:8101",
+      "baseUrl": "/",
+      "redirectUris": ["http://localhost:8101/*"],
+      "webOrigins": ["http://localhost:8101"],
+      "frontchannelLogout": true,
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:8101/*##http://localhost:8100/*",
+        "frontchannel.logout.url": "http://localhost:8101/auth/deconnexion-sso"
+      },
+      "protocolMappers": [
+        {
+          "name": "organisations",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "config": {
+            "claim.name": "organisations",
+            "full.path": "false",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "superadmin",
+      "email": "admin@tahiry.local",
+      "firstName": "Super",
+      "lastName": "Admin",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [{ "type": "password", "value": "Tahiry2026!", "temporary": false }],
+      "realmRoles": ["super_admin", "default-roles-tahiry"],
+      "groups": ["/organisations/tahiry"]
+    },
+    {
+      "username": "hery",
+      "email": "hery@exemple.mg",
+      "firstName": "Hery",
+      "lastName": "Rakoto",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [{ "type": "password", "value": "Tahiry2026!", "temporary": false }],
+      "realmRoles": ["admin_organisation", "default-roles-tahiry"],
+      "clientRoles": { "app-recouvrement": ["administrateur"] },
+      "groups": ["/organisations/imf-fanilo"]
+    },
+    {
+      "username": "rado",
+      "email": "rado@exemple.mg",
+      "firstName": "Rado",
+      "lastName": "Andriana",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [{ "type": "password", "value": "Tahiry2026!", "temporary": false }],
+      "realmRoles": ["utilisateur", "default-roles-tahiry"],
+      "clientRoles": { "app-recouvrement": ["agent"] },
+      "groups": ["/organisations/imf-fanilo"]
+    },
+    {
+      "username": "service-account-app-recouvrement",
+      "enabled": true,
+      "serviceAccountClientId": "app-recouvrement",
+      "realmRoles": ["default-roles-tahiry"]
+    }
+  ]
+}

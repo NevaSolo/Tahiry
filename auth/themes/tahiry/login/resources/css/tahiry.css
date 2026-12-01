@@ -1,0 +1,181 @@
+/*
+ * Thème de connexion Tahiry : charte graphique du cahier des charges (section 5).
+ * S'applique à toutes les pages Keycloak (connexion, mot de passe oublié, erreurs…).
+ * Les pages héritées de « base » n'ont pas de classes : on stylise donc aussi les éléments génériques.
+ */
+:root {
+    --primaire: #0f766e;
+    --primaire-fonce: #115e59;
+    --primaire-clair: #ccfbf1;
+    --accent: #e07a2e;
+    --accent-fonce: #9a4a12;
+    --accent-clair: #fdebdc;
+    --encre: #0f172a;
+    --texte: #334155;
+    --secondaire: #64748b;
+    --bordure: #e2e8f0;
+    --fond: #f8fafc;
+    --succes: #16a34a;
+    --succes-clair: #dcfce7;
+    --erreur: #dc2626;
+    --erreur-clair: #fee2e2;
+    --info: #2563eb;
+    --info-clair: #dbeafe;
+}
+
+* { box-sizing: border-box; }
+
+html, body { margin: 0; min-height: 100%; }
+
+body.tahiry {
+    font-family: 'Inter', 'Segoe UI', Roboto, -apple-system, system-ui, sans-serif;
+    color: var(--texte);
+    background: #fff;
+    -webkit-font-smoothing: antialiased;
+    font-size: 15px;
+    line-height: 1.5;
+}
+
+.page { display: flex; min-height: 100vh; }
+
+/* ---------- Panneau de marque ---------- */
+.marque {
+    position: relative;
+    overflow: hidden;
+    flex: 0 0 42%;
+    max-width: 560px;
+    background: var(--primaire);
+    color: #fff;
+    padding: 56px 48px;
+    display: flex;
+    flex-direction: column;
+}
+.marque::before, .marque::after { content: ''; position: absolute; border-radius: 50%; pointer-events: none; }
+.marque::before { width: 300px; height: 300px; right: -110px; top: -90px; background: var(--accent); opacity: .22; }
+.marque::after { width: 240px; height: 240px; left: -90px; bottom: -110px; background: #fff; opacity: .07; }
+
+.marque-logo { display: flex; align-items: center; gap: 14px; position: relative; }
+.logo-carre {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 48px; height: 48px; border-radius: 12px;
+    background: #fff; color: var(--primaire); font-weight: 700; font-size: 22px;
+}
+.logo-nom { font-size: 28px; font-weight: 700; letter-spacing: -.01em; }
+
+.marque-accroche { position: relative; margin: 72px 0 32px; font-size: 26px; font-weight: 600; line-height: 1.3; max-width: 380px; }
+
+.marque-points { position: relative; list-style: none; margin: 0; padding: 0; }
+.marque-points li { position: relative; padding-left: 36px; margin-bottom: 18px; font-size: 15px; }
+.marque-points li::before {
+    content: ''; position: absolute; left: 0; top: 0;
+    width: 22px; height: 22px; border-radius: 50%; background: rgba(255, 255, 255, .18);
+}
+.marque-points li::after {
+    content: ''; position: absolute; left: 7px; top: 5px;
+    width: 6px; height: 10px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg);
+}
+.marque-pied { position: relative; margin-top: auto; font-size: 13px; opacity: .75; }
+
+/* ---------- Zone formulaire ---------- */
+.zone-formulaire { flex: 1; display: flex; align-items: center; justify-content: center; padding: 48px 24px; }
+.carte { width: 100%; max-width: 380px; }
+
+.entete h1, #kc-page-title { margin: 0 0 28px; font-size: 30px; font-weight: 700; color: var(--encre); letter-spacing: -.01em; line-height: 1.2; }
+.sous-titre { display: block; margin-top: 6px; font-size: 14px; font-weight: 400; color: var(--secondaire); letter-spacing: 0; }
+.requis { color: var(--erreur); }
+
+.utilisateur-tente {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    margin-bottom: 24px; padding: 10px 14px; border: 1px solid var(--bordure); border-radius: 6px; background: var(--fond);
+}
+#kc-attempted-username { font-weight: 600; color: var(--encre); }
+
+/* ---------- Champs (y compris ceux des pages héritées) ---------- */
+.champ, form > div { margin-bottom: 18px; }
+label { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 600; color: var(--texte); }
+
+input[type='text'], input[type='email'], input[type='password'], input[type='tel'], input[type='number'], select, textarea {
+    width: 100%; height: 44px; padding: 0 14px;
+    font: inherit; font-size: 15px; color: var(--encre);
+    background: #fff; border: 1px solid var(--bordure); border-radius: 4px;
+    transition: border-color .15s, box-shadow .15s;
+}
+textarea { height: auto; padding: 10px 14px; }
+input::placeholder { color: #94a3b8; }
+input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primaire); box-shadow: 0 0 0 3px rgba(15, 118, 110, .15); }
+input[aria-invalid='true'] { border-color: var(--erreur); }
+
+.champ-mot-de-passe { position: relative; }
+.champ-mot-de-passe input { padding-right: 84px; }
+.afficher-mdp {
+    position: absolute; right: 6px; top: 6px; height: 32px; padding: 0 10px;
+    border: 0; border-radius: 4px; background: transparent;
+    font: inherit; font-size: 13px; font-weight: 600; color: var(--primaire); cursor: pointer;
+}
+.afficher-mdp:hover { background: var(--primaire-clair); }
+
+.erreur-champ, .kc-feedback-text, span[id^='input-error'] { display: block; margin-top: 6px; font-size: 13px; color: var(--erreur); }
+
+.options { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 4px 0 24px; font-size: 14px; }
+.case { display: flex; align-items: center; gap: 8px; margin: 0; font-weight: 400; color: var(--texte); cursor: pointer; }
+input[type='checkbox'] { width: 16px; height: 16px; margin: 0; accent-color: var(--primaire); }
+
+/* ---------- Boutons ---------- */
+.bouton-principal, input[type='submit'], button[type='submit'] {
+    display: block; width: 100%; height: 46px; padding: 0 16px;
+    font: inherit; font-size: 15px; font-weight: 600; color: #fff;
+    background: var(--primaire); border: 0; border-radius: 4px; cursor: pointer;
+    transition: background .15s;
+}
+.bouton-principal:hover, input[type='submit']:hover, button[type='submit']:hover { background: var(--primaire-fonce); }
+.bouton-principal:focus-visible, input[type='submit']:focus-visible { outline: 3px solid rgba(15, 118, 110, .35); outline-offset: 2px; }
+.bouton-principal:disabled, input[type='submit']:disabled { opacity: .7; cursor: wait; }
+
+.bouton-secondaire {
+    display: block; width: 100%; padding: 11px 16px; margin-top: 10px; text-align: center;
+    font-weight: 600; color: var(--encre); text-decoration: none;
+    background: #fff; border: 1px solid var(--bordure); border-radius: 4px;
+}
+.bouton-secondaire:hover { background: var(--fond); }
+
+a, .lien { color: var(--primaire); font-weight: 600; text-decoration: none; }
+a:hover, .lien:hover { text-decoration: underline; }
+
+/* Liens et blocs des pages héritées (mot de passe oublié, etc.) */
+#kc-form-options, #kc-info, .info { margin-top: 20px; font-size: 14px; color: var(--secondaire); }
+#kc-form-buttons { margin-top: 24px; }
+#kc-form-options + div a, #backToApplication, a[href*='login-actions/authenticate'] { font-size: 14px; }
+
+/* ---------- Messages ---------- */
+.alerte { margin-bottom: 22px; padding: 12px 14px; border-radius: 6px; border-left: 4px solid; font-size: 14px; font-weight: 500; }
+.alerte-error { background: var(--erreur-clair); color: var(--erreur); border-color: var(--erreur); }
+.alerte-warning { background: var(--accent-clair); color: var(--accent-fonce); border-color: var(--accent); }
+.alerte-success { background: var(--succes-clair); color: var(--succes); border-color: var(--succes); }
+.alerte-info { background: var(--info-clair); color: var(--info); border-color: var(--info); }
+
+.separateur { display: flex; align-items: center; gap: 12px; margin: 24px 0 8px; font-size: 13px; color: var(--secondaire); }
+.separateur::before, .separateur::after { content: ''; flex: 1; height: 1px; background: var(--bordure); }
+
+/* ---------- Pied ---------- */
+.pied {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+    margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--bordure);
+    font-size: 13px; color: var(--secondaire);
+}
+.langues { display: flex; align-items: center; gap: 6px; }
+.langues a { color: var(--secondaire); font-weight: 500; }
+.langues a.active { color: var(--primaire); font-weight: 700; }
+.langues .sep { color: var(--bordure); }
+.aide { margin: 0; }
+
+/* ---------- Mobile : le panneau de marque devient un bandeau ---------- */
+@media (max-width: 860px) {
+    .page { flex-direction: column; }
+    .marque { flex: none; max-width: none; padding: 20px 24px; }
+    .marque::before { width: 160px; height: 160px; right: -60px; top: -70px; }
+    .marque::after, .marque-accroche, .marque-points, .marque-pied { display: none; }
+    .logo-carre { width: 38px; height: 38px; font-size: 18px; border-radius: 10px; }
+    .logo-nom { font-size: 22px; }
+    .zone-formulaire { align-items: flex-start; padding: 32px 20px; }
+    .entete h1, #kc-page-title { font-size: 26px; }
+}

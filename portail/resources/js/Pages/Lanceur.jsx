@@ -1,0 +1,110 @@
+import { Head, usePage } from '@inertiajs/react';
+import { useCallback, useMemo, useState } from 'react';
+import CarteOutil from '../Components/CarteOutil';
+import FicheOutil from '../Components/FicheOutil';
+import LayoutPortail from '../Layouts/LayoutPortail';
+import { formaterDate, ilYa } from '../lib/format';
+
+/** Lanceur d'outils : page d'accueil du portail (maquette 2). */
+export default function Lanceur({ outils, abonnement, activite, outilDemande }) {
+    const { utilisateur } = usePage().props.auth;
+    const [recherche, setRecherche] = useState('');
+    const [fiche, setFiche] = useState(() => {
+        // Ouverture directe d'une fiche (lien « ?outil=kyc » depuis le sélecteur d'un outil)
+        const o = outils.find((x) => x.code === outilDemande);
+        return o && o.etat !== 'actif' ? o : null;
+    });
+    const fermerFiche = useCallback(() => setFiche(null), []);
+
+    const outilsFiltres = useMemo(() => {
+        const terme = recherche.trim().toLowerCase();
+        return terme ? outils.filter((o) => `${o.nom} ${o.description}`.toLowerCase().includes(terme)) : outils;
+    }, [outils, recherche]);
+
+    const nbActifs = outils.filter((o) => o.etat === 'actif').length;
+    const afficherAlerte = abonnement && (abonnement.enDelaiDeGrace || abonnement.joursRestants <= 30);
+
+    return (
+        <LayoutPortail recherche={recherche} onRecherche={setRecherche}>
+            <Head title="Accueil" />
+
+            <div className="mx-auto max-w-5xl">
+                <h1 className="text-2xl font-bold text-encre">Bonjour, {utilisateur.prenom}</h1>
+                <p className="mt-1 text-sm text-secondaire">
+                    {abonnement ? 'Voici vos outils et l’état de votre abonnement.' : 'Voici vos outils.'}
+                </p>
+
+                {afficherAlerte && (
+                    <div className="mt-5 flex flex-col gap-1 rounded-carte bg-accent-clair px-4 py-3 text-sm text-accent-fonce sm:flex-row sm:items-center sm:justify-between">
+                        <p className="flex items-center gap-2">
+                            <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-accent" />
+                            {abonnement.enDelaiDeGrace
+                                ? `Votre abonnement « ${abonnement.offre} » a expiré le ${formaterDate(abonnement.finLe)}. Vos accès seront bientôt suspendus.`
+                                : `Votre abonnement « ${abonnement.offre} » expire dans ${abonnement.joursRestants} jour${abonnement.joursRestants > 1 ? 's' : ''} (le ${formaterDate(abonnement.finLe)}).`}
+                        </p>
+                        <span className="font-bold" title="L'écran Abonnements arrive prochainement">
+                            Renouveler →
+                        </span>
+                    </div>
+                )}
+
+                <section id="outils" className="mt-8" aria-labelledby="titre-outils">
+                    <div className="flex items-baseline justify-between">
+                        <h2 id="titre-outils" className="text-base font-bold text-encre">
+                            Vos outils
+                        </h2>
+                        <span className="text-xs text-secondaire">
+                            {nbActifs} actif{nbActifs > 1 ? 's' : ''} sur {outils.length}
+                        </span>
+                    </div>
+
+                    {/* Recherche sur mobile (sur grand écran, elle est dans l'en-tête) */}
+                    <input
+                        type="search"
+                        value={recherche}
+                        onChange={(e) => setRecherche(e.target.value)}
+                        placeholder="Rechercher un outil…"
+                        className="mt-3 w-full rounded-full border border-bordure bg-fond px-4 py-2 text-sm md:hidden"
+                    />
+
+                    {outilsFiltres.length > 0 ? (
+                        <ul className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                            {outilsFiltres.map((outil) => (
+                                <li key={outil.code}>
+                                    <CarteOutil outil={outil} onOuvrirFiche={setFiche} />
+                                </li>
+                            ))}
+                        </ul>
+                    ) : (
+                        <p className="mt-6 rounded-carte border border-dashed border-bordure p-6 text-center text-sm text-secondaire">
+                            Aucun outil ne correspond à « {recherche} ».
+                        </p>
+                    )}
+                </section>
+
+                <section className="mt-10" aria-labelledby="titre-activite">
+                    <h2 id="titre-activite" className="text-base font-bold text-encre">
+                        Activité récente
+                    </h2>
+                    {activite.length > 0 ? (
+                        <ul className="mt-3 space-y-2">
+                            {activite.map((a) => (
+                                <li key={a.id} className="flex items-center gap-3 text-sm text-texte">
+                                    <span className="h-2 w-2 shrink-0 rounded-full bg-primaire" />
+                                    <span>
+                                        <span className="font-semibold">{a.auteur}</span> {a.texte}
+                                        <span className="text-secondaire"> · {ilYa(a.date)}</span>
+                                    </span>
+                                </li>
+                            ))}
+                        </ul>
+                    ) : (
+                        <p className="mt-3 text-sm text-secondaire">Aucune activité pour le moment.</p>
+                    )}
+                </section>
+            </div>
+
+            {fiche && <FicheOutil outil={fiche} onFermer={fermerFiche} />}
+        </LayoutPortail>
+    );
+}
