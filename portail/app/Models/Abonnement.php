@@ -69,6 +69,37 @@ class Abonnement extends Model
         return $this->joursRestants() < 0;
     }
 
+    /** Dernier jour d'accès aux outils : fin de l'abonnement + délai de grâce. */
+    public function finAcces(): Carbon
+    {
+        return $this->fin_le->copy()->addDays($this->jours_grace);
+    }
+
+    /** Part de la période déjà écoulée, de 0 à 100. */
+    public function progression(): int
+    {
+        $total = max(1, $this->debut_le->diffInDays($this->fin_le));
+        $ecoule = $this->debut_le->diffInDays(Carbon::today(), false);
+
+        return (int) max(0, min(100, round($ecoule / $total * 100)));
+    }
+
+    /**
+     * Statut lisible pour l'historique : en_cours, a_venir, expire, ou le statut stocké (suspendu, annule).
+     */
+    public function etat(): string
+    {
+        if ($this->statut !== 'actif') {
+            return $this->statut;
+        }
+
+        return match (true) {
+            $this->debut_le->isFuture() => 'a_venir',
+            $this->finAcces()->lt(Carbon::today()) => 'expire',
+            default => 'en_cours',
+        };
+    }
+
     public function limiteUtilisateurs(): ?int
     {
         return $this->max_utilisateurs ?? $this->offre?->max_utilisateurs;

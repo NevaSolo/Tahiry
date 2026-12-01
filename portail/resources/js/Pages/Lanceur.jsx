@@ -1,4 +1,4 @@
-import { Head, usePage } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
 import { useCallback, useMemo, useState } from 'react';
 import CarteOutil from '../Components/CarteOutil';
 import FicheOutil from '../Components/FicheOutil';
@@ -6,7 +6,7 @@ import LayoutPortail from '../Layouts/LayoutPortail';
 import { formaterDate, ilYa } from '../lib/format';
 
 /** Lanceur d'outils : page d'accueil du portail (maquette 2). */
-export default function Lanceur({ outils, abonnement, activite, outilDemande }) {
+export default function Lanceur({ outils, abonnement, abonnementExpire, activite, outilDemande }) {
     const { utilisateur } = usePage().props.auth;
     const [recherche, setRecherche] = useState('');
     const [fiche, setFiche] = useState(() => {
@@ -42,9 +42,26 @@ export default function Lanceur({ outils, abonnement, activite, outilDemande }) 
                                 ? `Votre abonnement « ${abonnement.offre} » a expiré le ${formaterDate(abonnement.finLe)}. Vos accès seront bientôt suspendus.`
                                 : `Votre abonnement « ${abonnement.offre} » expire dans ${abonnement.joursRestants} jour${abonnement.joursRestants > 1 ? 's' : ''} (le ${formaterDate(abonnement.finLe)}).`}
                         </p>
-                        <span className="font-bold" title="L'écran Abonnements arrive prochainement">
+                        <Link href="/abonnements" className="font-bold underline-offset-2 hover:underline">
                             Renouveler →
-                        </span>
+                        </Link>
+                    </div>
+                )}
+
+                {abonnementExpire && (
+                    <div role="alert" className="mt-5 rounded-carte border-l-4 border-erreur bg-erreur-clair px-4 py-3 text-sm text-erreur">
+                        <p className="font-semibold">Les outils de votre organisation sont fermés.</p>
+                        <p className="mt-1">
+                            L’abonnement « {abonnementExpire.offre} » a pris fin le {formaterDate(abonnementExpire.finLe)} et le délai de grâce s’est
+                            terminé le {formaterDate(abonnementExpire.finAcces)}. Vos données sont conservées.{' '}
+                            {abonnementExpire.peutRenouveler ? (
+                                <Link href="/abonnements" className="font-bold underline">
+                                    Renouveler l’abonnement →
+                                </Link>
+                            ) : (
+                                'Contactez l’administrateur de votre organisation pour le renouveler.'
+                            )}
+                        </p>
                     </div>
                 )}
 

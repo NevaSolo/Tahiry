@@ -71,6 +71,10 @@ erreurs) selon la maquette 1 du cahier des charges. Il est monté dans le conten
 
 En développement, le cache des thèmes est désactivé : une modification est visible en rechargeant la page.
 
+Le dossier [themes/tahiry/email](themes/tahiry/email) habille les e-mails **d'invitation** (« Activez votre accès à
+Tahiry », lien valable 72 h) et **de mot de passe oublié** (lien valable 30 min), activé par `"emailTheme": "tahiry"`.
+Mise en page en tableaux et styles en ligne (seule présentation fiable dans les messageries), version texte incluse.
+
 Non disponible pour l'instant : connexion par code SMS (extension et fournisseur SMS à prévoir) et langue malgache
 (traduction des textes Keycloak à faire).
 
@@ -83,5 +87,8 @@ Mot de passe commun : `Tahiry2026!`
 | `superadmin` | Super Admin | tahiry | super_admin | — |
 | `hery` | Hery Rakoto | imf-fanilo | admin_organisation | administrateur |
 | `rado` | Rado Andriana | imf-fanilo | utilisateur | agent |
+| `fara` | Fara Rasoa | imf-fanilo | utilisateur | superviseur |
+| `nirina` | Nirina Ravelo | imf-fanilo | facturation | — |
+| `mamy` | Mamy Randria | imf-fanilo | utilisateur (compte désactivé) | — |
 
 > Les secrets des clients et les mots de passe ci-dessus sont des valeurs de développement, à remplacer en recette et en production.

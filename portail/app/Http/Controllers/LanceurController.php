@@ -30,12 +30,14 @@ class LanceurController extends Controller
         return Inertia::render('Lanceur', [
             'outils' => $this->outils->lister($utilisateur),
             // Le détail de l'abonnement n'est montré qu'aux administrateurs et à la facturation
-            'abonnement' => $abonnement && $this->voitAbonnement($utilisateur) ? [
+            'abonnement' => $abonnement && $utilisateur->gereAbonnement() ? [
                 'offre' => $abonnement->offre->nom,
                 'finLe' => $abonnement->fin_le->toDateString(),
                 'joursRestants' => $abonnement->joursRestants(),
                 'enDelaiDeGrace' => $abonnement->estEnDelaiDeGrace(),
             ] : null,
+            // Délai de grâce écoulé (F-33) : explique à tous pourquoi les outils sont fermés
+            'abonnementExpire' => $abonnement ? null : $this->dernierAbonnementExpire($utilisateur),
             'activite' => $this->activiteRecente($utilisateur),
             // Fiche à ouvrir directement (lien depuis le sélecteur d'applications d'un outil)
             'outilDemande' => $requete->query('outil'),
@@ -87,9 +89,26 @@ class LanceurController extends Controller
         return back()->with('succes', "Merci ! Un conseiller Tahiry vous recontacte sous 24 h ouvrées pour une démonstration de « {$outil->nom} ».");
     }
 
-    private function voitAbonnement(Utilisateur $utilisateur): bool
+    /** Dernier abonnement terminé (délai de grâce compris), s'il n'y a plus d'abonnement en vigueur. */
+    private function dernierAbonnementExpire(Utilisateur $utilisateur): ?array
     {
-        return $utilisateur->estAdminOrganisation() || $utilisateur->role_portail === Utilisateur::ROLE_FACTURATION;
+        $dernier = $utilisateur->organisation->abonnements()
+            ->with('offre:id,nom')
+            ->where('statut', 'actif')
+            ->whereDate('fin_le', '<', now()->toDateString())
+            ->orderByDesc('fin_le')
+            ->first();
+
+        if (! $dernier || $dernier->finAcces()->gte(now()->startOfDay())) {
+            return null;
+        }
+
+        return [
+            'offre' => $dernier->offre->nom,
+            'finLe' => $dernier->fin_le->toDateString(),
+            'finAcces' => $dernier->finAcces()->toDateString(),
+            'peutRenouveler' => $utilisateur->gereAbonnement(),
+        ];
     }
 
     /** @return array<int, array<string, mixed>> */

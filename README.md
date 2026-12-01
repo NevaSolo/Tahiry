@@ -107,6 +107,13 @@ cd app-recouvrement && php artisan test
 # Réinitialiser la base du portail avec les données de démo
 cd portail && php artisan migrate:fresh --seed
 
+# Factures : émettre celles du mois (planifié le 1er) et enregistrer un paiement
+cd portail && php artisan tahiry:generer-factures 2026-12
+cd portail && php artisan tahiry:facture-payee FAC-2026-0011 --moyen=mvola --reference=MP123
+
+# Alertes d'échéance des abonnements (planifiées chaque matin à 7 h, sans doublon)
+cd portail && php artisan tahiry:alertes-echeance
+
 # Réimporter le realm Keycloak après modification de auth/realms/tahiry-realm.json
 # (l'import ne se fait que si le realm n'existe pas : supprimer le realm dans la console, puis)
 cd infra && docker compose restart keycloak

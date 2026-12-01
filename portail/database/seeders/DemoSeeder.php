@@ -8,6 +8,7 @@ use App\Models\Offre;
 use App\Models\Organisation;
 use App\Models\Outil;
 use App\Models\Utilisateur;
+use App\Services\Facturation;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
 
@@ -42,6 +43,30 @@ class DemoSeeder extends Seeder
                 'statut' => 'actif',
             ],
         );
+
+        // Abonnement précédent, terminé : alimente l'historique de l'écran Abonnements
+        Abonnement::updateOrCreate(
+            ['organisation_id' => $fanilo->id, 'offre_id' => Offre::where('code', 'recouvrement-seul')->value('id')],
+            [
+                'debut_le' => Carbon::today()->startOfYear()->subYear(),
+                'fin_le' => Carbon::today()->startOfYear()->subDay(),
+                'jours_grace' => 7,
+                'statut' => 'actif',
+            ],
+        );
+
+        // Factures de l'année pour l'abonnement en cours : payées sauf le mois dernier (en retard) et le mois en cours
+        $facturation = app(Facturation::class);
+        $enCours = Abonnement::where('organisation_id', $fanilo->id)
+            ->where('offre_id', Offre::where('code', 'pack-institution')->value('id'))->first();
+
+        for ($mois = $enCours->debut_le->copy()->startOfMonth(); $mois->lte(Carbon::today()); $mois->addMonth()) {
+            $facture = $facturation->facturerMois($enCours, $mois->copy());
+
+            if ($facture && $facture->statut === 'en_attente' && $mois->lt(Carbon::today()->startOfMonth()->subMonth())) {
+                $facturation->marquerPayee($facture, $mois->month % 2 ? 'mvola' : 'virement', 'DEMO-'.$facture->numero, $facture->emise_le->copy()->addDays(5));
+            }
+        }
 
         Utilisateur::updateOrCreate(['email' => 'admin@tahiry.local'], [
             'organisation_id' => $tahiry->id, 'prenom' => 'Super', 'nom' => 'Admin',

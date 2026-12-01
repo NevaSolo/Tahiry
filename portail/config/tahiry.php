@@ -1,0 +1,36 @@
+<?php
+
+/*
+ * Paramètres propres à la plateforme Tahiry.
+ *
+ * ⚠ COORDONNÉES FICTIVES : à remplacer par les vraies informations légales de l'éditeur (variables
+ * d'environnement TAHIRY_EDITEUR_*) avant d'émettre la moindre facture réelle. Tant que « fictif » vaut
+ * true, les écrans et documents le signalent.
+ */
+return [
+
+    'editeur' => [
+        'fictif' => (bool) env('TAHIRY_EDITEUR_FICTIF', true),
+        'raison_sociale' => env('TAHIRY_EDITEUR_RAISON_SOCIALE', 'Tahiry SARL (fictif)'),
+        'nif' => env('TAHIRY_EDITEUR_NIF', '0000000000'),
+        'stat' => env('TAHIRY_EDITEUR_STAT', '00000 00 0000 0 00000'),
+        'rcs' => env('TAHIRY_EDITEUR_RCS', 'RCS Antananarivo 0000 B 00000'),
+        'adresse' => env('TAHIRY_EDITEUR_ADRESSE', 'Lot 00 XXX, Antananarivo 101, Madagascar'),
+        'telephone' => env('TAHIRY_EDITEUR_TELEPHONE', '+261 20 00 000 00'),
+        'email' => env('TAHIRY_EDITEUR_EMAIL', 'facturation@tahiry.local'),
+    ],
+
+    // Moyens de paiement affichés aux clients (F-30, F-35)
+    'paiement' => [
+        'virement' => [
+            'banque' => env('TAHIRY_PAIEMENT_BANQUE', 'Banque fictive de Madagascar'),
+            'rib' => env('TAHIRY_PAIEMENT_RIB', '00000 00000 00000000000 00'),
+        ],
+        'mvola' => env('TAHIRY_PAIEMENT_MVOLA', '034 00 000 00'),
+        'orange_money' => env('TAHIRY_PAIEMENT_ORANGE_MONEY', '032 00 000 00'),
+    ],
+
+    // Taux de TVA appliqué aux factures (Madagascar : 20 %)
+    'taux_tva' => (float) env('TAHIRY_TAUX_TVA', 20),
+
+];

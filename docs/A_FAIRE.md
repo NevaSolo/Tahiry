@@ -36,8 +36,8 @@ Point au 1er décembre 2026, fin de la journée 1. Référence des exigences : [
 
 | # | Tâche | Exigences | Remarque |
 |---|---|---|---|
-| 2 bis | **E-mail d'invitation aux couleurs Tahiry** (thème d'e-mail Keycloak) | F-21 | L'e-mail actuel est le modèle Keycloak par défaut : objet « Mettre à jour votre compte » |
-| 2 ter | **Comptes de démo sans compte Keycloak** (Fara, Nirina, Mamy) : leur envoyer une invitation, ou une commande pour créer les comptes manquants | — | Ils n'existent que dans le portail |
+| ✅ | **E-mails aux couleurs Tahiry** (invitation, mot de passe oublié) et lien « mot de passe oublié » porté à 30 min | F-21 | Thème d'e-mail Keycloak `tahiry` |
+| ✅ | **Comptes de démo Fara, Nirina, Mamy** créés dans Keycloak (realm versionné) et synchronisés | — | Mamy est désactivée, comme dans le portail |
 | 3 | **Composant `ui-commune`** : sélecteur d'applications en Web Component, chargé par le portail et tous les outils | F-72 | Remplace la version Blade de l'outil Recouvrement |
 | 4 | **Tests automatiques de l'outil Recouvrement** (connexion, refus d'accès, déconnexion SSO) | — | Seul le scénario navigateur le couvre aujourd'hui |
 
@@ -45,7 +45,7 @@ Point au 1er décembre 2026, fin de la journée 1. Référence des exigences : [
 
 | # | Tâche | Exigences |
 |---|---|---|
-| 5 | Écran Abonnements et factures (PDF avec NIF / STAT, alertes J-30, J-7, J-1) | F-30 à F-34, maquette 5 |
+| 5 | ✅ Écran Abonnements (offre, outils, période, utilisateurs, historique, demandes d'évolution) · ✅ Factures (numérotation continue FAC-AAAA-NNNN, prorata, TVA, factures figées, génération mensuelle planifiée, écran Facturation, paiement en ligne de commande) · ✅ Factures en PDF (montant en lettres, tampon payée/annulée, filigrane de démonstration) · ✅ Alertes d'échéance J-30/J-7/J-1 par e-mail (sans doublon, rattrapage, ignorées si renouvellement enregistré) et message de fermeture dans le lanceur | F-30 à F-34, maquette 5 |
 | 6 | Écran Journal d'audit (filtres, export CSV) | F-50 |
 | 7 | Double authentification obligatoire pour les administrateurs (Keycloak) | F-03 |
 | 8 | Webhooks portail → outils (utilisateur désactivé, abonnement expiré) | F-73 |
@@ -61,4 +61,9 @@ Point au 1er décembre 2026, fin de la journée 1. Référence des exigences : [
   connexion par code SMS (extension et fournisseur à choisir).
 - Passer à PHP 8.3+ (recommandé par le cahier des charges ; PHP 8.2 installé aujourd'hui).
 - Avant toute mise en recette : remplacer les secrets `_dev_a_changer`, ajouter Traefik et HTTPS, sauvegardes.
+- Production : lancer le planificateur (`php artisan schedule:work` ou cron `schedule:run`) pour la génération des factures le 1er du mois et les alertes d'échéance chaque matin à 7 h. `composer dev` ne le lance pas.
+- Saisie des paiements et annulation de factures depuis le back-office (aujourd'hui : commande `tahiry:facture-payee`). Avoirs pour les factures payées à rectifier.
+- Centre de notifications dans le portail (cloche, F-40) : les alertes d'échéance n'y apparaissent pas encore (e-mail uniquement).
+- Pages d'erreur 403 / 404 / 500 en français aux couleurs Tahiry (aujourd'hui : pages Laravel en anglais).
+- Coordonnées de l'éditeur et moyens de paiement fictifs dans `portail/config/tahiry.php` : à remplacer (variables `TAHIRY_EDITEUR_*`, `TAHIRY_PAIEMENT_*`) avant toute facture réelle.
 - Taille du JavaScript du portail : 154 Ko compressé (objectif < 300 Ko) : surveiller avec l'ajout des écrans.

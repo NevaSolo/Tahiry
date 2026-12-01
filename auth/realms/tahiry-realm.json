@@ -350,6 +350,75 @@
           "query-groups"
         ]
       }
+    },
+    {
+      "username": "fara",
+      "email": "fara@exemple.mg",
+      "firstName": "Fara",
+      "lastName": "Rasoa",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Tahiry2026!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-tahiry"
+      ],
+      "groups": [
+        "/organisations/imf-fanilo",
+        "/roles-portail/utilisateur",
+        "/outils/recouvrement/superviseur"
+      ]
+    },
+    {
+      "username": "nirina",
+      "email": "nirina@exemple.mg",
+      "firstName": "Nirina",
+      "lastName": "Ravelo",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Tahiry2026!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-tahiry"
+      ],
+      "groups": [
+        "/organisations/imf-fanilo",
+        "/roles-portail/facturation"
+      ]
+    },
+    {
+      "username": "mamy",
+      "email": "mamy@exemple.mg",
+      "firstName": "Mamy",
+      "lastName": "Randria",
+      "enabled": false,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Tahiry2026!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-tahiry"
+      ],
+      "groups": [
+        "/organisations/imf-fanilo",
+        "/roles-portail/utilisateur"
+      ]
     }
-  ]
+  ],
+  "emailTheme": "tahiry",
+  "actionTokenGeneratedByUserLifespan": 1800
 }

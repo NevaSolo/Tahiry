@@ -1,8 +1,22 @@
 <?php
 
-use Illuminate\Foundation\Inspiring;
-use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schedule;
 
-Artisan::command('inspire', function () {
-    $this->comment(Inspiring::quote());
-})->purpose('Display an inspiring quote');
+/*
+ * Tâches planifiées (à lancer en production avec : php artisan schedule:work, ou une tâche cron
+ * « * * * * * php artisan schedule:run »).
+ */
+
+// Alertes d'échéance des abonnements (J-30, J-7, J-1) : chaque matin à 7 h
+Schedule::command('tahiry:alertes-echeance')
+    ->dailyAt('07:00')
+    ->timezone('Indian/Antananarivo')
+    ->withoutOverlapping()
+    ->onOneServer();
+
+// Factures d'abonnement du mois : le 1er à 6 h (heure d'Antananarivo)
+Schedule::command('tahiry:generer-factures')
+    ->monthlyOn(1, '06:00')
+    ->timezone('Indian/Antananarivo')
+    ->withoutOverlapping()
+    ->onOneServer();

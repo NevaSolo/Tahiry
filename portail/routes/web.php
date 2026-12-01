@@ -1,6 +1,9 @@
 <?php
 
+use App\Http\Controllers\AbonnementController;
 use App\Http\Controllers\Auth\ConnexionKeycloakController;
+use App\Http\Controllers\DemandeAbonnementController;
+use App\Http\Controllers\FactureController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\LanceurController;
 use App\Http\Controllers\UtilisateurController;
@@ -28,6 +31,18 @@ Route::middleware(['auth', 'compte.actif'])->group(function () {
     Route::patch('/utilisateurs/{utilisateur}', [UtilisateurController::class, 'update'])->name('utilisateurs.update');
     Route::post('/utilisateurs/{utilisateur}/desactiver', [UtilisateurController::class, 'desactiver'])->name('utilisateurs.desactiver');
     Route::post('/utilisateurs/{utilisateur}/reactiver', [UtilisateurController::class, 'reactiver'])->name('utilisateurs.reactiver');
+
+    // Abonnement de l'organisation (maquette 5) : administrateurs et facturation (AbonnementPolicy)
+    Route::get('/abonnements', [AbonnementController::class, 'index'])->name('abonnements.index');
+    Route::post('/abonnements/demandes', [DemandeAbonnementController::class, 'store'])
+        ->middleware('throttle:10,1')
+        ->name('abonnements.demandes.store');
+
+    // Factures de l'organisation (F-32) : administrateurs et facturation (FacturePolicy)
+    Route::get('/factures', [FactureController::class, 'index'])->name('factures.index');
+    Route::get('/factures/{facture:numero}/pdf', [FactureController::class, 'pdf'])
+        ->middleware('throttle:60,1')
+        ->name('factures.pdf');
 
     // Invitations (F-21) : limitées pour éviter l'envoi massif d'e-mails
     Route::middleware('throttle:20,1')->group(function () {

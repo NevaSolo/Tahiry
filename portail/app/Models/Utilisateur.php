@@ -96,6 +96,12 @@ class Utilisateur extends Authenticatable
         return in_array($this->role_portail, [self::ROLE_SUPER_ADMIN, self::ROLE_ADMIN_ORGANISATION], true);
     }
 
+    /** Voit l'abonnement, les factures et peut demander une évolution de l'offre (administrateur, facturation). */
+    public function gereAbonnement(): bool
+    {
+        return $this->estAdminOrganisation() || $this->role_portail === self::ROLE_FACTURATION;
+    }
+
     /** Pas de mot de passe local : empêche toute authentification par mot de passe côté Laravel. */
     public function getAuthPassword(): string
     {
