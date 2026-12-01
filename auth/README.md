@@ -56,6 +56,18 @@ Les clients `portail` et `app-recouvrement` sont confidentiels (secret), avec PK
 le canal du navigateur (`/auth/deconnexion-sso` sur chaque application). `portail-admin` n'a ni connexion
 utilisateur ni accès à la configuration des applications (volontairement pas de `view-clients`, qui exposerait leurs secrets).
 
+## Double authentification (F-03)
+
+- **Obligatoire** pour les rôles `admin_organisation` et `super_admin` : ils incluent le rôle technique
+  `double_authentification_obligatoire`. À la première connexion sans application d'authentification, Keycloak
+  impose sa configuration (Google Authenticator, Microsoft Authenticator, FreeOTP… : code TOTP à 6 chiffres, 30 s).
+- **Facultative** pour les autres : demandée seulement si l'utilisateur l'a activée (portail → avatar → Sécurité du compte).
+- Appliquée par le parcours de connexion **`navigateur-tahiry`** (copie du parcours `browser`) :
+  - branche « code si configuré » : utilisateurs **sans** le rôle technique ;
+  - branche « 2FA obligatoire » : utilisateurs **avec** le rôle technique (configuration imposée si absente).
+- Le portail affiche l'état, permet de remplacer ou retirer son appareil (si facultative), et à un administrateur de
+  **réinitialiser** la 2FA d'un collègue (téléphone perdu). Il ne voit jamais la clé secrète.
+
 ## Thème de connexion « tahiry »
 
 Le dossier [themes/tahiry/login](themes/tahiry/login) habille toutes les pages Keycloak (connexion, mot de passe oublié,
@@ -92,3 +104,6 @@ Mot de passe commun : `Tahiry2026!`
 | `mamy` | Mamy Randria | imf-fanilo | utilisateur (compte désactivé) | — |
 
 > Les secrets des clients et les mots de passe ci-dessus sont des valeurs de développement, à remplacer en recette et en production.
+
+> `hery` et `superadmin` sont administrateurs : **la double authentification leur est imposée**. À la première
+> connexion, il faut scanner le code QR avec une application d'authentification sur son téléphone, puis saisir le code.

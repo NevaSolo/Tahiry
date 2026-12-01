@@ -50,7 +50,8 @@ class JournalAudit extends Model
         $requete ??= request();
 
         return static::create([
-            'organisation_id' => $utilisateur?->organisation_id,
+            // Action système (sans auteur) : l'organisation est celle de l'élément concerné (abonnement, facture…)
+            'organisation_id' => $utilisateur?->organisation_id ?? $entite?->getAttribute('organisation_id'),
             'utilisateur_id' => $utilisateur?->id,
             'action' => $action,
             'entite' => $entite ? $entite->getTable() : null,

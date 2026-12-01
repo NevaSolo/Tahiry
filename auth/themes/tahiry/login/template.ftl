@@ -62,6 +62,7 @@
                         <p class="sous-titre"><span class="requis">*</span> ${msg("requiredFields")}</p>
                     </#if>
                 <#else>
+                    <h1 id="kc-page-title"><#nested "header"></h1>
                     <#nested "show-username">
                     <div id="kc-username" class="utilisateur-tente">
                         <span id="kc-attempted-username">${auth.attemptedUsername}</span>

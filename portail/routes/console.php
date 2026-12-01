@@ -14,6 +14,12 @@ Schedule::command('tahiry:alertes-echeance')
     ->withoutOverlapping()
     ->onOneServer();
 
+// Journal d'audit : suppression des entrées de plus de 12 mois, le 2 de chaque mois
+Schedule::command('tahiry:purger-journal')
+    ->monthlyOn(2, '03:00')
+    ->timezone('Indian/Antananarivo')
+    ->onOneServer();
+
 // Factures d'abonnement du mois : le 1er à 6 h (heure d'Antananarivo)
 Schedule::command('tahiry:generer-factures')
     ->monthlyOn(1, '06:00')

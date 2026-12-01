@@ -74,6 +74,73 @@ function BlocInvitation({ utilisateur, onFermer }) {
     );
 }
 
+/** Bloc « Double authentification » : état (chargé à l'ouverture) et réinitialisation par l'administrateur. */
+function BlocDeuxFacteurs({ utilisateur, onFermer }) {
+    const [etat, setEtat] = useState(null);
+    const [erreur, setErreur] = useState(null);
+    const [confirmation, setConfirmation] = useState(false);
+
+    useEffect(() => {
+        let actif = true;
+        window.axios
+            .get(`/utilisateurs/${utilisateur.id}/double-authentification`)
+            .then((r) => actif && setEtat(r.data))
+            .catch(() => actif && setErreur('État indisponible (service de connexion injoignable).'));
+        return () => {
+            actif = false;
+        };
+    }, [utilisateur.id]);
+
+    const reinitialiser = () =>
+        router.delete(`/utilisateurs/${utilisateur.id}/double-authentification`, {
+            preserveScroll: true,
+            onSuccess: onFermer,
+            onError: (e) => setErreur(e.double_authentification ?? 'Action impossible.'),
+        });
+
+    return (
+        <section className="rounded-carte border border-bordure p-4">
+            <div className="flex items-center justify-between gap-3">
+                <h3 className="text-sm font-bold text-encre">Double authentification</h3>
+                {etat && <Badge type={etat.active ? 'succes' : 'neutre'}>{etat.active ? 'Activée' : 'Non activée'}</Badge>}
+            </div>
+            {!etat && !erreur && <p className="mt-1 text-xs text-secondaire">Chargement…</p>}
+            {erreur && <p className="mt-1 text-xs text-erreur">{erreur}</p>}
+            {etat && (
+                <>
+                    <p className="mt-1 text-xs text-secondaire">
+                        {!etat.disponible
+                            ? 'Ce compte ne s’est encore jamais connecté.'
+                            : etat.obligatoire
+                              ? 'Obligatoire pour ce rôle. En cas de téléphone perdu, réinitialisez-la : une nouvelle configuration sera demandée à la prochaine connexion.'
+                              : 'Facultative pour ce rôle.'}
+                    </p>
+                    {etat.active &&
+                        (confirmation ? (
+                            <div className="mt-3 flex flex-wrap items-center gap-2">
+                                <span className="text-xs font-semibold text-erreur">Réinitialiser la double authentification ?</span>
+                                <button type="button" onClick={reinitialiser} className="rounded-champ bg-erreur px-3 py-1.5 text-sm font-semibold text-white">
+                                    Oui, réinitialiser
+                                </button>
+                                <button type="button" onClick={() => setConfirmation(false)} className="px-2 text-sm font-semibold text-secondaire">
+                                    Annuler
+                                </button>
+                            </div>
+                        ) : (
+                            <button
+                                type="button"
+                                onClick={() => setConfirmation(true)}
+                                className="mt-3 rounded-champ border border-bordure px-3 py-1.5 text-sm font-semibold text-encre hover:bg-fond"
+                            >
+                                Réinitialiser (téléphone perdu)
+                            </button>
+                        ))}
+                </>
+            )}
+        </section>
+    );
+}
+
 /** Bloc « Statut du compte » : désactivation (avec confirmation) ou réactivation. */
 function BlocStatut({ utilisateur, onFermer }) {
     const [confirmation, setConfirmation] = useState(false);
@@ -196,6 +263,8 @@ export default function PanneauUtilisateur({ utilisateur, outilsSouscrits, roles
                         }}
                         erreur={erreurAcces(errors)}
                     />
+
+                    {utilisateur.statut !== 'invite' && !utilisateur.estMoi && <BlocDeuxFacteurs utilisateur={utilisateur} onFermer={onFermer} />}
 
                     {!utilisateur.estMoi && utilisateur.statut !== 'invite' && <BlocStatut utilisateur={utilisateur} onFermer={onFermer} />}
                 </div>

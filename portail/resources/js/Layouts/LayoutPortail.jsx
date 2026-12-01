@@ -17,7 +17,7 @@ function entreesMenu(utilisateur) {
         { libelle: 'Utilisateurs', icone: 'utilisateurs', href: '/utilisateurs', visible: admin },
         { libelle: 'Abonnements', icone: 'abonnement', href: '/abonnements', visible: facturation },
         { libelle: 'Facturation', icone: 'facture', href: '/factures', visible: facturation },
-        { libelle: "Journal d'audit", icone: 'journal', visible: admin, bientot: true },
+        { libelle: "Journal d'audit", icone: 'journal', href: '/journal', visible: admin },
         { libelle: 'Support', icone: 'aide', visible: true, bientot: true },
         { libelle: 'Paramètres', icone: 'parametres', visible: admin, bientot: true },
     ].filter((e) => e.visible);
@@ -80,6 +80,10 @@ function MenuUtilisateur({ utilisateur }) {
                         <p className="text-sm font-semibold text-encre">{utilisateur.nomComplet}</p>
                         <p className="truncate text-xs text-secondaire">{utilisateur.email}</p>
                     </div>
+                    <Link href="/compte/securite" className="mt-1 flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-texte hover:bg-fond">
+                        <Icone nom="journal" className="h-4 w-4" />
+                        Sécurité du compte
+                    </Link>
                     <button
                         type="button"
                         onClick={() => router.post('/deconnexion')}

@@ -1,0 +1,175 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Abonnement;
+use App\Models\DemandeAbonnement;
+use App\Models\DemandeDemo;
+use App\Models\Facture;
+use App\Models\JournalAudit;
+use App\Models\Outil;
+use App\Models\Utilisateur;
+use Illuminate\Support\Collection;
+
+/**
+ * Rend le journal d'audit lisible : libellé de l'action, cible (« Rado Andriana », « FAC-2026-0011 »…)
+ * et détail en français. Utilisé par l'écran Journal d'audit et par l'export CSV (F-50).
+ */
+class LectureJournal
+{
+    /** Libellés et catégories des actions (seule source pour l'écran, les filtres et l'export). */
+    public const ACTIONS = [
+        'connexion' => ['Connexion', 'acces'],
+        'connexion_refusee' => ['Connexion refusée', 'securite'],
+        'deconnexion' => ['Déconnexion', 'acces'],
+        'deconnexion_sso' => ['Déconnexion (depuis un autre outil)', 'acces'],
+        'ouverture_outil' => ['Ouverture d’un outil', 'acces'],
+        'utilisateur_modifie' => ['Rôle ou accès modifié', 'utilisateurs'],
+        'utilisateur_desactive' => ['Compte désactivé', 'utilisateurs'],
+        'utilisateur_reactive' => ['Compte réactivé', 'utilisateurs'],
+        'invitation_envoyee' => ['Invitation envoyée', 'utilisateurs'],
+        'invitation_renvoyee' => ['Invitation renvoyée', 'utilisateurs'],
+        'invitation_annulee' => ['Invitation annulée', 'utilisateurs'],
+        'invitation_acceptee' => ['Invitation acceptée', 'utilisateurs'],
+        'demande_demo' => ['Demande de démonstration', 'abonnement'],
+        'demande_abonnement' => ['Demande d’évolution d’abonnement', 'abonnement'],
+        'alerte_echeance' => ['Alerte d’échéance envoyée', 'abonnement'],
+        'facture_payee' => ['Facture payée', 'abonnement'],
+        'facture_annulee' => ['Facture annulée', 'abonnement'],
+        'journal_exporte' => ['Journal exporté', 'securite'],
+        'double_authentification_retiree' => ['Double authentification retirée', 'securite'],
+        'double_authentification_reinitialisee' => ['Double authentification réinitialisée', 'securite'],
+    ];
+
+    private const MOTIFS_REFUS = [
+        'compte_inconnu' => 'compte inconnu',
+        'compte_desactive' => 'compte désactivé',
+        'organisation_suspendue' => 'organisation suspendue',
+        'organisation_incoherente' => 'organisation incohérente',
+        'identite_differente' => 'identité différente',
+        'invitation_expiree' => 'invitation expirée',
+    ];
+
+    private const TYPES_DEMANDE = [
+        'renouvellement' => 'renouvellement',
+        'ajout_outil' => 'ajout d’outil',
+        'changement_offre' => 'changement d’offre',
+        'utilisateurs_supplementaires' => 'ajout d’utilisateurs',
+    ];
+
+    private const MOYENS_PAIEMENT = [
+        'virement' => 'Virement', 'mvola' => 'MVola', 'orange_money' => 'Orange Money', 'especes' => 'Espèces', 'cheque' => 'Chèque',
+    ];
+
+    private const ROLES = [
+        'admin_organisation' => 'Administrateur', 'facturation' => 'Facturation', 'utilisateur' => 'Utilisateur', 'super_admin' => 'Super-admin',
+    ];
+
+    /**
+     * @param  Collection<int, JournalAudit>  $lignes  (relation « utilisateur » chargée)
+     * @return array<int, array<string, mixed>>
+     */
+    public function presenter(Collection $lignes): array
+    {
+        $cibles = $this->chargerCibles($lignes);
+
+        return $lignes->map(function (JournalAudit $l) use ($cibles) {
+            [$libelle, $categorie] = self::ACTIONS[$l->action] ?? [$l->action, 'autre'];
+
+            return [
+                'id' => $l->id,
+                'date' => $l->cree_le?->toIso8601String(),
+                'auteur' => $l->utilisateur?->nom_complet ?? ($l->utilisateur_id ? 'Compte supprimé' : 'Système'),
+                'auteurEmail' => $l->utilisateur?->email,
+                'action' => $l->action,
+                'libelle' => $libelle,
+                'categorie' => $categorie,
+                'cible' => $l->entite ? ($cibles[$l->entite][$l->entite_id] ?? "#{$l->entite_id} (supprimé)") : null,
+                'detail' => $this->detail($l),
+                'ip' => $l->ip,
+                'navigateur' => $l->navigateur,
+            ];
+        })->all();
+    }
+
+    /** Noms lisibles des cibles, chargés en une requête par type d'élément. */
+    private function chargerCibles(Collection $lignes): array
+    {
+        $parTable = $lignes->whereNotNull('entite')->groupBy('entite')->map(fn ($g) => $g->pluck('entite_id')->unique()->filter()->values());
+        $cibles = [];
+
+        foreach ($parTable as $table => $ids) {
+            $cibles[$table] = match ($table) {
+                'utilisateurs' => Utilisateur::whereIn('id', $ids)->get()->mapWithKeys(fn ($u) => [$u->id => $u->nom_complet]),
+                'outils' => Outil::whereIn('id', $ids)->pluck('nom', 'id'),
+                'factures' => Facture::whereIn('id', $ids)->pluck('numero', 'id'),
+                'abonnements' => Abonnement::with('offre:id,nom')->whereIn('id', $ids)->get()
+                    ->mapWithKeys(fn ($a) => [$a->id => "Abonnement {$a->offre->nom} (fin le {$a->fin_le->format('d/m/Y')})"]),
+                'demandes_demo' => DemandeDemo::with('outil:id,nom')->whereIn('id', $ids)->get()
+                    ->mapWithKeys(fn ($d) => [$d->id => 'Démonstration '.($d->outil?->nom ?? '')]),
+                'demandes_abonnement' => DemandeAbonnement::whereIn('id', $ids)->get()
+                    ->mapWithKeys(fn ($d) => [$d->id => 'Demande de '.(self::TYPES_DEMANDE[$d->type] ?? $d->type)]),
+                default => collect(),
+            };
+            $cibles[$table] = collect($cibles[$table])->all();
+        }
+
+        return $cibles;
+    }
+
+    /** Détail de l'action en une phrase. */
+    private function detail(JournalAudit $l): ?string
+    {
+        $avant = $l->avant_json ?? [];
+        $apres = $l->apres_json ?? [];
+
+        return match ($l->action) {
+            'connexion' => ! empty($apres['premiere_connexion']) ? 'Première connexion' : null,
+            'connexion_refusee' => 'Motif : '.(self::MOTIFS_REFUS[$apres['motif'] ?? ''] ?? ($apres['motif'] ?? 'inconnu')),
+            'utilisateur_modifie' => $this->differences($avant, $apres),
+            'invitation_envoyee' => trim(($apres['email'] ?? '').' · rôle '.(self::ROLES[$apres['role_portail'] ?? ''] ?? '').$this->listeAcces($apres['acces'] ?? [])),
+            'invitation_renvoyee' => isset($apres['envoi']) ? "Envoi n° {$apres['envoi']}" : null,
+            'invitation_annulee' => $avant['email'] ?? null,
+            'demande_abonnement' => isset($apres['type']) ? 'Type : '.(self::TYPES_DEMANDE[$apres['type']] ?? $apres['type']) : null,
+            'demande_demo' => isset($apres['outil']) ? "Outil : {$apres['outil']}" : null,
+            'alerte_echeance' => isset($apres['jours_restants'])
+                ? "Fin dans {$apres['jours_restants']} jour(s) · ".count($apres['destinataires'] ?? []).' destinataire(s)'
+                : null,
+            'facture_payee' => trim((self::MOYENS_PAIEMENT[$apres['moyen'] ?? ''] ?? ($apres['moyen'] ?? '')).(! empty($apres['reference']) ? ' · réf. '.$apres['reference'] : '')),
+            'facture_annulee' => isset($apres['motif']) ? "Motif : {$apres['motif']}" : null,
+            'journal_exporte' => isset($apres['lignes']) ? "{$apres['lignes']} ligne(s) exportée(s)" : null,
+            default => null,
+        };
+    }
+
+    private function differences(array $avant, array $apres): ?string
+    {
+        $parties = [];
+
+        if (($avant['role_portail'] ?? null) !== ($apres['role_portail'] ?? null)) {
+            $parties[] = 'rôle : '.(self::ROLES[$avant['role_portail'] ?? ''] ?? '—').' → '.(self::ROLES[$apres['role_portail'] ?? ''] ?? '—');
+        }
+
+        $accesAvant = $avant['acces'] ?? [];
+        $accesApres = $apres['acces'] ?? [];
+
+        foreach (array_unique([...array_keys($accesAvant), ...array_keys($accesApres)]) as $outil) {
+            $a = $accesAvant[$outil] ?? null;
+            $b = $accesApres[$outil] ?? null;
+            if ($a !== $b) {
+                $parties[] = match (true) {
+                    $a === null => "{$outil} : accès ajouté ({$b})",
+                    $b === null => "{$outil} : accès retiré",
+                    default => "{$outil} : {$a} → {$b}",
+                };
+            }
+        }
+
+        return $parties ? ucfirst(implode(' · ', $parties)) : null;
+    }
+
+    private function listeAcces(array $acces): string
+    {
+        return $acces ? ' · outils : '.collect($acces)->map(fn ($role, $outil) => "{$outil} ({$role})")->join(', ') : '';
+    }
+}

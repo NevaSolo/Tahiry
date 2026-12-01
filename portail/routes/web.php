@@ -5,7 +5,9 @@ use App\Http\Controllers\Auth\ConnexionKeycloakController;
 use App\Http\Controllers\DemandeAbonnementController;
 use App\Http\Controllers\FactureController;
 use App\Http\Controllers\InvitationController;
+use App\Http\Controllers\JournalAuditController;
 use App\Http\Controllers\LanceurController;
+use App\Http\Controllers\SecuriteCompteController;
 use App\Http\Controllers\UtilisateurController;
 use Illuminate\Support\Facades\Route;
 
@@ -43,6 +45,24 @@ Route::middleware(['auth', 'compte.actif'])->group(function () {
     Route::get('/factures/{facture:numero}/pdf', [FactureController::class, 'pdf'])
         ->middleware('throttle:60,1')
         ->name('factures.pdf');
+
+    // Journal d'audit de l'organisation (F-50) : administrateurs (JournalAuditPolicy)
+    Route::get('/journal', [JournalAuditController::class, 'index'])->name('journal.index');
+    Route::get('/journal/export', [JournalAuditController::class, 'exporter'])
+        ->middleware('throttle:10,1')
+        ->name('journal.export');
+
+    // Sécurité du compte : double authentification (F-03)
+    Route::get('/compte/securite', [SecuriteCompteController::class, 'index'])->name('compte.securite');
+    Route::middleware('throttle:10,1')->group(function () {
+        Route::get('/compte/securite/activer', [SecuriteCompteController::class, 'activer'])->name('compte.securite.activer');
+        Route::get('/compte/securite/mot-de-passe', [SecuriteCompteController::class, 'motDePasse'])->name('compte.securite.mot-de-passe');
+        Route::post('/compte/securite/remplacer', [SecuriteCompteController::class, 'remplacer'])->name('compte.securite.remplacer');
+        Route::delete('/compte/securite/double-authentification', [SecuriteCompteController::class, 'retirer'])->name('compte.securite.retirer');
+        // Administrateur : état et réinitialisation pour un utilisateur de l'organisation
+        Route::get('/utilisateurs/{utilisateur}/double-authentification', [SecuriteCompteController::class, 'etatUtilisateur'])->name('utilisateurs.2fa');
+        Route::delete('/utilisateurs/{utilisateur}/double-authentification', [SecuriteCompteController::class, 'reinitialiser'])->name('utilisateurs.2fa.reinitialiser');
+    });
 
     // Invitations (F-21) : limitées pour éviter l'envoi massif d'e-mails
     Route::middleware('throttle:20,1')->group(function () {

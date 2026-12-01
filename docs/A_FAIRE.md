@@ -46,8 +46,8 @@ Point au 1er décembre 2026, fin de la journée 1. Référence des exigences : [
 | # | Tâche | Exigences |
 |---|---|---|
 | 5 | ✅ Écran Abonnements (offre, outils, période, utilisateurs, historique, demandes d'évolution) · ✅ Factures (numérotation continue FAC-AAAA-NNNN, prorata, TVA, factures figées, génération mensuelle planifiée, écran Facturation, paiement en ligne de commande) · ✅ Factures en PDF (montant en lettres, tampon payée/annulée, filigrane de démonstration) · ✅ Alertes d'échéance J-30/J-7/J-1 par e-mail (sans doublon, rattrapage, ignorées si renouvellement enregistré) et message de fermeture dans le lanceur | F-30 à F-34, maquette 5 |
-| 6 | Écran Journal d'audit (filtres, export CSV) | F-50 |
-| 7 | Double authentification obligatoire pour les administrateurs (Keycloak) | F-03 |
+| 6 | ✅ Écran Journal d'audit (filtres personne / action / période, lignes lisibles en français, export CSV compatible Excel, purge automatique après 12 mois) | F-50 |
+| 7 | ✅ Double authentification : obligatoire pour les administrateurs (parcours Keycloak `navigateur-tahiry`), facultative sinon, page « Sécurité du compte » (activer, remplacer, retirer, changer de mot de passe), réinitialisation par un administrateur | F-03 |
 | 8 | Webhooks portail → outils (utilisateur désactivé, abonnement expiré) | F-73 |
 | 9 | Back-office éditeur : organisations, catalogue, offres, demandes de démo | F-60 à F-64, maquette 8 |
 
@@ -58,10 +58,10 @@ Point au 1er décembre 2026, fin de la journée 1. Référence des exigences : [
 - Synchroniser la fin de session : si la session Keycloak expire seule, le portail garde la sienne jusqu'à sa propre
   expiration (2 h dans les deux cas aujourd'hui).
 - Thème Keycloak : langue malgache (traduction d'environ 150 textes), vrai lien d'aide WhatsApp (`lienAide`),
-  connexion par code SMS (extension et fournisseur à choisir).
+  connexion par code SMS (extension et fournisseur à choisir), y compris comme alternative à l'application d'authentification pour la 2FA.
 - Passer à PHP 8.3+ (recommandé par le cahier des charges ; PHP 8.2 installé aujourd'hui).
 - Avant toute mise en recette : remplacer les secrets `_dev_a_changer`, ajouter Traefik et HTTPS, sauvegardes.
-- Production : lancer le planificateur (`php artisan schedule:work` ou cron `schedule:run`) pour la génération des factures le 1er du mois et les alertes d'échéance chaque matin à 7 h. `composer dev` ne le lance pas.
+- Production : lancer le planificateur (`php artisan schedule:work` ou cron `schedule:run`) pour la génération des factures le 1er du mois et les alertes d'échéance chaque matin à 7 h (et la purge du journal le 2 du mois). `composer dev` ne le lance pas.
 - Saisie des paiements et annulation de factures depuis le back-office (aujourd'hui : commande `tahiry:facture-payee`). Avoirs pour les factures payées à rectifier.
 - Centre de notifications dans le portail (cloche, F-40) : les alertes d'échéance n'y apparaissent pas encore (e-mail uniquement).
 - Pages d'erreur 403 / 404 / 500 en français aux couleurs Tahiry (aujourd'hui : pages Laravel en anglais).

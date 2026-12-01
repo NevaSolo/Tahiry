@@ -102,6 +102,25 @@ class KeycloakAdmin
         $this->requete()->put($this->urlAdmin("/users/{$identifiant}"), $representation)->throw();
     }
 
+    /**
+     * Identifiants enregistrés d'un compte (mot de passe, application d'authentification « otp »…).
+     *
+     * @return array<int, array{id: string, type: string, userLabel?: string, createdDate?: int}>
+     */
+    public function identifiants(string $identifiant): array
+    {
+        return $this->requete()->get($this->urlAdmin("/users/{$identifiant}/credentials"))->throw()->json() ?? [];
+    }
+
+    public function supprimerIdentifiant(string $identifiant, string $identifiantCredential): void
+    {
+        $reponse = $this->requete()->delete($this->urlAdmin("/users/{$identifiant}/credentials/{$identifiantCredential}"));
+
+        if ($reponse->status() !== 404) {
+            $reponse->throw();
+        }
+    }
+
     /** Ferme toutes les sessions Keycloak du compte (donc portail et outils). */
     public function fermerSessions(string $identifiant): void
     {
