@@ -24,14 +24,14 @@ function Champ({ id, libelle, erreur, facultatif, ...props }) {
 }
 
 /** Formulaire « Inviter un utilisateur » (F-21), en panneau latéral comme la modification. */
-export default function ModaleInvitation({ outilsSouscrits, rolesPortail, agences, organisation, onFermer }) {
+export default function ModaleInvitation({ outilsSouscrits, rolesPortail, agences, organisation, onFermer, adresse = '/invitations', roleInitial = 'utilisateur' }) {
     const { data, setData, post, processing, errors, clearErrors } = useForm({
         prenom: '',
         nom: '',
         email: '',
         telephone: '',
         agence_id: agences.length === 1 ? agences[0].id : '',
-        role_portail: 'utilisateur',
+        role_portail: roleInitial,
         acces: {},
     });
     const premierChamp = useRef(null);
@@ -45,7 +45,7 @@ export default function ModaleInvitation({ outilsSouscrits, rolesPortail, agence
 
     const envoyer = (e) => {
         e.preventDefault();
-        post('/invitations', {
+        post(adresse, {
             preserveScroll: true,
             onSuccess: onFermer,
             transform: (d) => ({ ...d, agence_id: d.agence_id || null, telephone: d.telephone || null }),

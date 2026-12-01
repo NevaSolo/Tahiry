@@ -10,6 +10,7 @@ const CATEGORIES = {
     utilisateurs: ['Utilisateurs', 'succes'],
     abonnement: ['Abonnement', 'accent'],
     securite: ['Sécurité', 'erreur'],
+    administration: ['Administration', 'neutre'],
     autre: ['Autre', 'neutre'],
 };
 

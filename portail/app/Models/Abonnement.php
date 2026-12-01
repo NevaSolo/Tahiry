@@ -39,6 +39,11 @@ class Abonnement extends Model
         return $this->belongsTo(Offre::class, 'offre_id');
     }
 
+    public function factures(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(Facture::class, 'abonnement_id');
+    }
+
     /**
      * Abonnements qui donnent accès aux outils aujourd'hui :
      * statut actif, déjà commencés, et pas encore expirés une fois le délai de grâce écoulé.

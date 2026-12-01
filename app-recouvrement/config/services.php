@@ -49,6 +49,10 @@ return [
         'url' => rtrim((string) env('PORTAIL_URL', 'http://localhost:8100'), '/'),
         // Code de cet outil dans le catalogue du portail
         'code_outil' => 'recouvrement',
+        // Secret de vérification des webhooks reçus du portail (HMAC-SHA256)
+        'secret_webhook' => env('TAHIRY_WEBHOOK_SECRET'),
+        // Délai maximal entre l'émission d'un webhook et sa réception (protection contre le rejeu)
+        'tolerance_webhook' => 300,
     ],
 
 ];

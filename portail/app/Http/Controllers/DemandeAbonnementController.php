@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Demandes\SuiviDemandes;
 use App\Actions\Utilisateurs\OutilsSouscrits;
 use App\Models\Abonnement;
 use App\Models\DemandeAbonnement;
@@ -79,6 +80,7 @@ class DemandeAbonnementController extends Controller
         ]);
 
         JournalAudit::consigner('demande_abonnement', $acteur, $demande, apres: ['type' => $demande->type]);
+        SuiviDemandes::signaler($demande);
 
         return back()->with('succes', 'Votre demande '.self::LIBELLES[$donnees['type']].' est envoyée. Un conseiller Tahiry vous recontacte sous 24 h ouvrées.');
     }

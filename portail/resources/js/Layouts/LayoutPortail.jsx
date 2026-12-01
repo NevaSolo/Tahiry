@@ -7,11 +7,25 @@ import IconeOutil from '../Components/IconeOutil';
  * Mise en page du portail (maquette 2) : en-tête, menu latéral selon le rôle, messages flash.
  * Les entrées « bientôt » correspondent aux écrans des prochains lots.
  */
-function entreesMenu(utilisateur) {
+function entreesMenu(utilisateur, espace, backOffice) {
+    // Back-office éditeur (super-admin)
+    if (espace === 'admin') {
+        return [
+            { libelle: 'Tableau de bord', icone: 'grille', href: '/admin', exact: true },
+            { libelle: 'Organisations', icone: 'utilisateurs', href: '/admin/organisations' },
+            { libelle: 'Factures', icone: 'facture', href: '/admin/factures' },
+            { libelle: 'Demandes', icone: 'aide', href: '/admin/demandes', pastille: backOffice?.demandesNouvelles },
+            { libelle: 'Catalogue', icone: 'parametres', href: '/admin/catalogue' },
+            { libelle: 'Webhooks', icone: 'journal', href: '/admin/webhooks' },
+            { libelle: 'Retour au portail', icone: 'accueil', href: '/', separe: true },
+        ];
+    }
+
     const admin = utilisateur.estAdminOrganisation;
     const facturation = admin || utilisateur.rolePortail === 'facturation';
 
     return [
+        ...(utilisateur.estSuperAdmin ? [{ libelle: 'Back-office éditeur', icone: 'parametres', href: '/admin', visible: true, separe: true }] : []),
         { libelle: 'Accueil', icone: 'accueil', href: '/', visible: true },
         { libelle: 'Mes outils', icone: 'grille', href: '/#outils', visible: true },
         { libelle: 'Utilisateurs', icone: 'utilisateurs', href: '/utilisateurs', visible: admin },
@@ -20,7 +34,7 @@ function entreesMenu(utilisateur) {
         { libelle: "Journal d'audit", icone: 'journal', href: '/journal', visible: admin },
         { libelle: 'Support', icone: 'aide', visible: true, bientot: true },
         { libelle: 'Paramètres', icone: 'parametres', visible: admin, bientot: true },
-    ].filter((e) => e.visible);
+    ].filter((e) => e.visible !== false);
 }
 
 function MessagesFlash() {
@@ -98,7 +112,7 @@ function MenuUtilisateur({ utilisateur }) {
     );
 }
 
-export default function LayoutPortail({ children, recherche, onRecherche }) {
+export default function LayoutPortail({ children, recherche, onRecherche, espace = 'portail' }) {
     const { props, url } = usePage();
     const utilisateur = props.auth.utilisateur;
     const [menuMobile, setMenuMobile] = useState(false);
@@ -106,12 +120,13 @@ export default function LayoutPortail({ children, recherche, onRecherche }) {
 
     const menu = (
         <nav className="space-y-1 p-3" aria-label="Menu principal">
-            {entreesMenu(utilisateur).map((e) => {
+            {entreesMenu(utilisateur, espace, props.backOffice).map((e) => {
                 // « Mes outils » est une ancre de l'accueil : seule l'entrée « Accueil » est surlignée sur « / »
-                const actif = e.href && !e.href.includes('#') && (e.href === '/' ? cheminActuel === '/' : cheminActuel.startsWith(e.href));
+                const actif =
+                    e.href && !e.href.includes('#') && (e.href === '/' || e.exact ? cheminActuel === e.href : cheminActuel.startsWith(e.href));
                 const classes = `flex w-full items-center gap-3 rounded-champ px-3 py-2 text-sm ${
                     actif ? 'bg-primaire-clair font-semibold text-primaire-fonce' : 'text-texte'
-                }`;
+                } ${e.separe ? 'mt-3 border-t border-bordure pt-3' : ''}`;
 
                 return e.bientot ? (
                     <span key={e.libelle} className={`${classes} cursor-default opacity-60`} title="Disponible prochainement">
@@ -122,7 +137,10 @@ export default function LayoutPortail({ children, recherche, onRecherche }) {
                 ) : (
                     <Link key={e.libelle} href={e.href} className={`${classes} hover:bg-white`} onClick={() => setMenuMobile(false)}>
                         <Icone nom={e.icone} className="h-[18px] w-[18px]" />
-                        {e.libelle}
+                        <span className="flex-1">{e.libelle}</span>
+                        {e.pastille > 0 && (
+                            <span className="rounded-full bg-accent px-1.5 py-0.5 text-[10px] font-bold text-white" title={`${e.pastille} nouvelle(s) demande(s)`}>{e.pastille}</span>
+                        )}
                     </Link>
                 );
             })}
@@ -141,6 +159,9 @@ export default function LayoutPortail({ children, recherche, onRecherche }) {
                 <Link href="/" className="flex items-center gap-2.5">
                     <IconeOutil code="T" couleur="#0f766e" taille={32} />
                     <span className="text-lg font-bold text-encre">Tahiry</span>
+                    {espace === 'admin' && (
+                        <span className="rounded-full bg-accent-clair px-2.5 py-0.5 text-[11px] font-semibold text-accent-fonce">Back-office</span>
+                    )}
                 </Link>
 
                 {onRecherche && (

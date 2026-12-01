@@ -70,6 +70,7 @@ class AbonnementController extends Controller
                     'offre' => $d->offre?->nom,
                     'nombreUtilisateurs' => $d->nombre_utilisateurs,
                     'statut' => $d->statut,
+                    'reponse' => $d->reponse, // la note interne de l'équipe n'est jamais transmise
                     'auteur' => $d->utilisateur?->nom_complet,
                     'creeLe' => $d->cree_le?->toIso8601String(),
                 ]),

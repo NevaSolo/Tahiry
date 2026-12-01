@@ -16,12 +16,16 @@ class Outil extends Model
 
     protected $fillable = [
         'code', 'sigle', 'nom', 'description', 'presentation', 'prix_indicatif', 'url', 'couleur', 'icone',
-        'roles_json', 'client_oidc_id', 'url_sante', 'ordre', 'statut',
+        'roles_json', 'client_oidc_id', 'url_sante', 'url_webhook', 'secret_webhook', 'ordre', 'statut',
     ];
+
+    /** Le secret de signature ne sort jamais dans les réponses JSON ni les props Inertia. */
+    protected $hidden = ['secret_webhook'];
 
     protected function casts(): array
     {
         return [
+            'secret_webhook' => 'encrypted',
             'roles_json' => 'array',
             'prix_indicatif' => 'integer',
             'ordre' => 'integer',

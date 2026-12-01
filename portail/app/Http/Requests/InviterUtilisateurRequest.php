@@ -12,7 +12,18 @@ class InviterUtilisateurRequest extends FormRequest
 {
     public function authorize(): bool
     {
+        // Back-office éditeur : invitation dans une organisation cliente (route /admin/organisations/{organisation}/…)
+        if ($this->route('organisation')) {
+            return $this->user()->estSuperAdmin();
+        }
+
         return $this->user()->can('viewAny', Utilisateur::class);
+    }
+
+    /** Organisation dans laquelle la personne est invitée. */
+    private function organisationVisee(): int
+    {
+        return $this->route('organisation')?->id ?? $this->user()->organisation_id;
     }
 
     protected function prepareForValidation(): void
@@ -31,7 +42,7 @@ class InviterUtilisateurRequest extends FormRequest
             'nom' => ['required', 'string', 'max:100'],
             'email' => ['required', 'string', 'email:rfc', 'max:255'],
             'telephone' => ['nullable', 'string', 'max:30'],
-            'agence_id' => ['nullable', 'integer', Rule::exists('agences', 'id')->where('organisation_id', $this->user()->organisation_id)],
+            'agence_id' => ['nullable', 'integer', Rule::exists('agences', 'id')->where('organisation_id', $this->organisationVisee())],
             'role_portail' => ['required', 'string', Rule::in(ModifierUtilisateur::ROLES_ATTRIBUABLES)],
             'acces' => ['present', 'array'],
             'acces.*' => ['required', 'string', 'max:40'],

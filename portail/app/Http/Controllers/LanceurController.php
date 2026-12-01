@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Demandes\SuiviDemandes;
 use App\Models\DemandeDemo;
 use App\Models\JournalAudit;
 use App\Models\Outil;
@@ -85,6 +86,7 @@ class LanceurController extends Controller
         ]);
 
         JournalAudit::consigner('demande_demo', $utilisateur, $demande, apres: ['outil' => $outil->code]);
+        SuiviDemandes::signaler($demande);
 
         return back()->with('succes', "Merci ! Un conseiller Tahiry vous recontacte sous 24 h ouvrées pour une démonstration de « {$outil->nom} ».");
     }

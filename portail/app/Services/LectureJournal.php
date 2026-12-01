@@ -36,7 +36,25 @@ class LectureJournal
         'alerte_echeance' => ['Alerte d’échéance envoyée', 'abonnement'],
         'facture_payee' => ['Facture payée', 'abonnement'],
         'facture_annulee' => ['Facture annulée', 'abonnement'],
+        'factures_generees' => ['Facturation du mois lancée', 'abonnement'],
+        'abonnement_attribue' => ['Abonnement attribué', 'abonnement'],
+        'abonnement_raccourci' => ['Abonnement arrêté (changement d’offre)', 'abonnement'],
+        'abonnement_suspendu' => ['Abonnement suspendu', 'abonnement'],
+        'abonnement_reactive' => ['Abonnement réactivé', 'abonnement'],
+        'abonnement_annule' => ['Abonnement annulé', 'abonnement'],
+        'demande_suivie' => ['Suivi d’une demande', 'abonnement'],
+        'outil_cree' => ['Outil ajouté au catalogue', 'administration'],
+        'outil_modifie' => ['Outil modifié', 'administration'],
+        'secret_webhook_renouvele' => ['Secret de webhook renouvelé', 'securite'],
+        'webhook_teste' => ['Webhook testé', 'administration'],
+        'webhooks_relances' => ['Webhooks relancés', 'administration'],
+        'offre_creee' => ['Offre créée', 'administration'],
+        'offre_modifiee' => ['Offre modifiée', 'administration'],
         'journal_exporte' => ['Journal exporté', 'securite'],
+        'organisation_creee' => ['Organisation créée', 'administration'],
+        'organisation_modifiee' => ['Organisation modifiée', 'administration'],
+        'organisation_suspendue' => ['Organisation suspendue', 'administration'],
+        'organisation_reactivee' => ['Organisation réactivée', 'administration'],
         'double_authentification_retiree' => ['Double authentification retirée', 'securite'],
         'double_authentification_reinitialisee' => ['Double authentification réinitialisée', 'securite'],
     ];
@@ -137,9 +155,31 @@ class LectureJournal
                 : null,
             'facture_payee' => trim((self::MOYENS_PAIEMENT[$apres['moyen'] ?? ''] ?? ($apres['moyen'] ?? '')).(! empty($apres['reference']) ? ' · réf. '.$apres['reference'] : '')),
             'facture_annulee' => isset($apres['motif']) ? "Motif : {$apres['motif']}" : null,
+            'factures_generees' => isset($apres['mois']) ? "{$apres['mois']} : {$apres['emises']} facture(s) émise(s)" : null,
+            'abonnement_attribue' => isset($apres['offre']) ? "{$apres['offre']} du ".self::date($apres['debut_le']).' au '.self::date($apres['fin_le']) : null,
+            'abonnement_raccourci' => isset($apres['fin_le']) ? ($apres['offre'] ?? '').' : fin le '.self::date($apres['fin_le']) : null,
+            'abonnement_suspendu' => trim(($apres['offre'] ?? '').(isset($apres['motif']) ? " · motif : {$apres['motif']}" : '')),
+            'abonnement_reactive', 'abonnement_annule' => $apres['offre'] ?? null,
+            'outil_modifie', 'offre_modifiee' => 'Champs : '.implode(', ', array_keys(array_filter($apres, fn ($v, $k) => ($avant[$k] ?? null) !== $v, ARRAY_FILTER_USE_BOTH))),
+            'webhook_teste' => ($apres['resultat'] ?? '') === 'livre' ? 'Reçu par l’outil' : 'Échec'.(isset($apres['code_http']) ? " (HTTP {$apres['code_http']})" : ''),
+            'webhooks_relances' => ($apres['nombre'] ?? 0).' envoi(s)',
+            'demande_suivie' => ($avant['statut'] ?? null) !== ($apres['statut'] ?? null)
+                ? 'Statut : '.(self::STATUTS_DEMANDE[$avant['statut'] ?? ''] ?? ($avant['statut'] ?? '?')).' → '.(self::STATUTS_DEMANDE[$apres['statut'] ?? ''] ?? ($apres['statut'] ?? '?'))
+                : 'Prise en charge par l’équipe Tahiry',
             'journal_exporte' => isset($apres['lignes']) ? "{$apres['lignes']} ligne(s) exportée(s)" : null,
             default => null,
         };
+    }
+
+    private const STATUTS_DEMANDE = [
+        'nouvelle' => 'nouvelle', 'contactee' => 'contactée', 'demo_faite' => 'démo faite', 'gagnee' => 'gagnée', 'perdue' => 'perdue',
+        'en_cours' => 'en cours', 'traitee' => 'traitée', 'refusee' => 'refusée',
+    ];
+
+    /** « 2026-12-24 » → « 24/12/2026 ». */
+    private static function date(?string $iso): string
+    {
+        return $iso ? \Illuminate\Support\Carbon::parse($iso)->format('d/m/Y') : '?';
     }
 
     private function differences(array $avant, array $apres): ?string

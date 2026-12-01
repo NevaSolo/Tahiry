@@ -15,6 +15,8 @@ class FacturePolicy
 
     public function view(Utilisateur $acteur, Facture $facture): bool
     {
-        return $acteur->gereAbonnement() && $acteur->organisation_id === $facture->organisation_id;
+        // L'équipe Tahiry ouvre les factures de toutes les organisations (back-office)
+        return $acteur->estSuperAdmin()
+            || ($acteur->gereAbonnement() && $acteur->organisation_id === $facture->organisation_id);
     }
 }

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AbonnementController;
+use App\Http\Controllers\Admin;
 use App\Http\Controllers\Auth\ConnexionKeycloakController;
 use App\Http\Controllers\DemandeAbonnementController;
 use App\Http\Controllers\FactureController;
@@ -62,6 +63,48 @@ Route::middleware(['auth', 'compte.actif'])->group(function () {
         // Administrateur : état et réinitialisation pour un utilisateur de l'organisation
         Route::get('/utilisateurs/{utilisateur}/double-authentification', [SecuriteCompteController::class, 'etatUtilisateur'])->name('utilisateurs.2fa');
         Route::delete('/utilisateurs/{utilisateur}/double-authentification', [SecuriteCompteController::class, 'reinitialiser'])->name('utilisateurs.2fa.reinitialiser');
+    });
+
+    // --- Back-office éditeur (F-60 à F-64) : super-administrateurs uniquement ---
+    // (en production : servi sur admin.tahiry.mg ; en développement : préfixe /admin)
+    Route::prefix('admin')->name('admin.')->middleware('super.admin')->group(function () {
+        Route::get('/', Admin\TableauDeBordController::class)->name('tableau-de-bord');
+        Route::get('/organisations', [Admin\OrganisationController::class, 'index'])->name('organisations.index');
+        Route::post('/organisations', [Admin\OrganisationController::class, 'store'])->name('organisations.store');
+        Route::get('/organisations/{organisation}', [Admin\OrganisationController::class, 'show'])->name('organisations.show');
+        Route::patch('/organisations/{organisation}', [Admin\OrganisationController::class, 'update'])->name('organisations.update');
+        Route::post('/organisations/{organisation}/suspendre', [Admin\OrganisationController::class, 'suspendre'])->name('organisations.suspendre');
+        Route::post('/organisations/{organisation}/reactiver', [Admin\OrganisationController::class, 'reactiver'])->name('organisations.reactiver');
+        Route::post('/organisations/{organisation}/invitations', [Admin\OrganisationController::class, 'inviter'])
+            ->middleware('throttle:20,1')
+            ->name('organisations.inviter');
+
+        // Abonnements (depuis la fiche organisation) et factures de toutes les organisations
+        Route::post('/organisations/{organisation}/abonnements', [Admin\AbonnementController::class, 'store'])->name('abonnements.store');
+
+        // Demandes de démonstration et d'évolution d'abonnement
+        Route::get('/demandes', [Admin\DemandeController::class, 'index'])->name('demandes.index');
+        Route::patch('/demandes/demos/{demande}', [Admin\DemandeController::class, 'majDemo'])->name('demandes.demos.update');
+        Route::patch('/demandes/abonnement/{demande}', [Admin\DemandeController::class, 'majAbonnement'])->name('demandes.abonnement.update');
+
+        // Catalogue (outils, offres) et suivi des webhooks
+        Route::get('/catalogue', [Admin\CatalogueController::class, 'index'])->name('catalogue.index');
+        Route::post('/catalogue/outils', [Admin\CatalogueController::class, 'storeOutil'])->name('catalogue.outils.store');
+        Route::patch('/catalogue/outils/{outil}', [Admin\CatalogueController::class, 'updateOutil'])->name('catalogue.outils.update');
+        Route::post('/catalogue/outils/{outil}/secret', [Admin\CatalogueController::class, 'secretOutil'])->name('catalogue.outils.secret');
+        Route::post('/catalogue/outils/{outil}/test', [Admin\CatalogueController::class, 'testerOutil'])->middleware('throttle:10,1')->name('catalogue.outils.test');
+        Route::post('/catalogue/offres', [Admin\CatalogueController::class, 'storeOffre'])->name('catalogue.offres.store');
+        Route::patch('/catalogue/offres/{offre}', [Admin\CatalogueController::class, 'updateOffre'])->name('catalogue.offres.update');
+        Route::get('/webhooks', [Admin\WebhookController::class, 'index'])->name('webhooks.index');
+        Route::post('/webhooks/relancer', [Admin\WebhookController::class, 'relancerTout'])->name('webhooks.relancer-tout');
+        Route::post('/webhooks/{envoi}/relancer', [Admin\WebhookController::class, 'relancer'])->name('webhooks.relancer');
+        Route::post('/abonnements/{abonnement}/suspendre', [Admin\AbonnementController::class, 'suspendre'])->name('abonnements.suspendre');
+        Route::post('/abonnements/{abonnement}/reactiver', [Admin\AbonnementController::class, 'reactiver'])->name('abonnements.reactiver');
+        Route::post('/abonnements/{abonnement}/annuler', [Admin\AbonnementController::class, 'annuler'])->name('abonnements.annuler');
+        Route::get('/factures', [Admin\FactureController::class, 'index'])->name('factures.index');
+        Route::post('/factures/generer', [Admin\FactureController::class, 'generer'])->name('factures.generer');
+        Route::post('/factures/{facture:numero}/paiement', [Admin\FactureController::class, 'payer'])->name('factures.payer');
+        Route::post('/factures/{facture:numero}/annulation', [Admin\FactureController::class, 'annuler'])->name('factures.annuler');
     });
 
     // Invitations (F-21) : limitées pour éviter l'envoi massif d'e-mails

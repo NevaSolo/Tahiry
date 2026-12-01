@@ -88,6 +88,7 @@ Les ports 3306, 3307, 8000 et 8080 sont évités car souvent occupés (WAMP, aut
 2. Le **portail** est la référence pour les organisations, abonnements et accès aux outils (base `tahiry_portail`).
 3. Un outil reçoit un jeton Keycloak, puis demande au portail (`GET /api/me/apps`) si l'utilisateur a droit à l'outil.
 4. La déconnexion depuis le portail ou depuis un outil ferme la session partout (déconnexion par le canal du navigateur).
+5. Le portail prévient les outils par **webhooks signés** (compte désactivé, accès retiré, abonnement expiré) : voir [docs/WEBHOOKS.md](docs/WEBHOOKS.md).
 
 ## Conventions
 

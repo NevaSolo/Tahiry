@@ -6,6 +6,7 @@ use App\Jobs\SynchroniserUtilisateurKeycloak;
 use App\Models\JournalAudit;
 use App\Models\Outil;
 use App\Models\Utilisateur;
+use App\Services\Webhooks;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -57,6 +58,7 @@ class ModifierUtilisateur
         if ($avant !== $apres) {
             JournalAudit::consigner('utilisateur_modifie', $acteur, $cible, $avant, $apres);
             SynchroniserUtilisateurKeycloak::dispatch($cible->id);
+            app(Webhooks::class)->accesModifies($cible, $avant['acces'], $apres['acces']);
         }
     }
 

@@ -21,6 +21,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'compte.actif' => \App\Http\Middleware\VerifierCompteActif::class,
+            'super.admin' => \App\Http\Middleware\ExigerSuperAdmin::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

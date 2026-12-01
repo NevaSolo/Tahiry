@@ -50,8 +50,11 @@ class JournalAudit extends Model
         $requete ??= request();
 
         return static::create([
-            // Action système (sans auteur) : l'organisation est celle de l'élément concerné (abonnement, facture…)
-            'organisation_id' => $utilisateur?->organisation_id ?? $entite?->getAttribute('organisation_id'),
+            // L'organisation concernée par l'élément (abonnement, facture, utilisateur, l'organisation elle-même) prime :
+            // une action du super-admin sur un client apparaît ainsi dans le journal de ce client.
+            // À défaut (connexion, export…), celle de l'auteur.
+            'organisation_id' => ($entite instanceof Organisation ? $entite->getKey() : $entite?->getAttribute('organisation_id'))
+                ?? $utilisateur?->organisation_id,
             'utilisateur_id' => $utilisateur?->id,
             'action' => $action,
             'entite' => $entite ? $entite->getTable() : null,

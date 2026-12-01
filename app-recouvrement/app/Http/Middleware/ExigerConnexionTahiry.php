@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Services\Portail;
+use App\Services\Revocations;
 use Closure;
 use Illuminate\Http\Request;
 use RuntimeException;
@@ -16,11 +17,22 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class ExigerConnexionTahiry
 {
-    public function __construct(private readonly Portail $portail) {}
+    public function __construct(private readonly Portail $portail, private readonly Revocations $revocations) {}
 
     public function handle(Request $requete, Closure $suite): Response
     {
         $session = $requete->session();
+
+        // Accès coupé par un webhook du portail (désactivation, accès retiré) : immédiat, sans attendre le portail
+        $sub = $session->get('utilisateur.identifiant');
+        if ($sub && $this->revocations->revocation($sub)) {
+            $session->forget(['utilisateur', 'keycloak']);
+
+            return response()->view('erreur', [
+                'titre' => 'Accès désactivé',
+                'message' => "Votre accès à l'outil Recouvrement a été désactivé par l'administrateur de votre organisation.",
+            ], 403);
+        }
 
         if (! $session->has('utilisateur') || $session->get('keycloak.expire_le', 0) <= time() + 10) {
             // Jeton absent ou expiré (5 min) : on repasse par Keycloak, sans formulaire si la session SSO est active

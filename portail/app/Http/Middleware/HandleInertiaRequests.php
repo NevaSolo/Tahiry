@@ -69,6 +69,11 @@ class HandleInertiaRequests extends Middleware
                 'organisation' => $request->user()->organisation->nom,
                 'outils' => app(\App\Services\OutilsUtilisateur::class)->pourSelecteur($request->user()),
             ] : null,
+            // Équipe Tahiry : demandes nouvelles (pastille du menu du back-office)
+            'backOffice' => fn () => $request->user()?->estSuperAdmin() ? [
+                'demandesNouvelles' => \App\Models\DemandeDemo::where('statut', 'nouvelle')->count()
+                    + \App\Models\DemandeAbonnement::where('statut', 'nouvelle')->count(),
+            ] : null,
             // Messages flash affichés par l'interface (succès, erreur…)
             'flash' => [
                 'succes' => fn () => $request->session()->get('succes'),

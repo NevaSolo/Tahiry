@@ -20,6 +20,12 @@ class DemoSeeder extends Seeder
 {
     public function run(): void
     {
+        // Webhooks de l'outil Recouvrement (développement : même secret dans app-recouvrement/.env)
+        Outil::where('code', 'recouvrement')->first()?->update([
+            'url_webhook' => 'http://localhost:8101/api/webhooks/tahiry',
+            'secret_webhook' => env('TAHIRY_WEBHOOK_SECRET_RECOUVREMENT', 'webhook-recouvrement-dev-a-changer'),
+        ]);
+
         $tahiry = Organisation::updateOrCreate(['code' => 'tahiry'], [
             'nom' => 'Tahiry (éditeur)', 'type' => 'editeur', 'email' => 'contact@tahiry.local', 'statut' => 'actif',
         ]);

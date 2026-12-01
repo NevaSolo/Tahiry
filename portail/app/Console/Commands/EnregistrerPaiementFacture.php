@@ -9,7 +9,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Enregistre le paiement d'une facture (en attendant l'écran du back-office éditeur).
+ * Enregistre le paiement d'une facture en ligne de commande (même opération que l'écran Factures du back-office).
  *
  *   php artisan tahiry:facture-payee FAC-2026-0011 --moyen=mvola --reference=MP261201.1234.A56789
  */

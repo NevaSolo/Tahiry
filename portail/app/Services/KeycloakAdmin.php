@@ -157,6 +157,52 @@ class KeycloakAdmin
         return $identifiant ?: null;
     }
 
+    /** Crée le groupe /organisations/<code> d'une nouvelle organisation (sans erreur s'il existe déjà). */
+    /**
+     * S'assure qu'un groupe existe, en créant les niveaux manquants (ex. /outils/kyc/analyste).
+     * Sert au catalogue : nouvel outil ou nouveau rôle d'outil.
+     */
+    public function assurerGroupe(string $chemin): string
+    {
+        $parent = null;
+        $courant = '';
+
+        foreach (array_filter(explode('/', $chemin)) as $nom) {
+            $courant .= "/{$nom}";
+            $identifiant = $this->identifiantGroupe($courant);
+
+            if ($identifiant === null) {
+                $reponse = $this->requete()->post($this->urlAdmin($parent ? "/groups/{$parent}/children" : '/groups'), ['name' => $nom]);
+
+                if ($reponse->status() !== 409) {
+                    $reponse->throw();
+                }
+
+                Cache::forget('keycloak.groupe.'.md5($courant)); // le « inexistant » mis en cache ne vaut plus
+                $identifiant = $this->identifiantGroupe($courant)
+                    ?? throw new RuntimeException("Groupe Keycloak {$courant} introuvable après création.");
+            }
+
+            $parent = $identifiant;
+        }
+
+        return (string) $parent;
+    }
+
+    public function creerGroupeOrganisation(string $code): void
+    {
+        $parent = $this->identifiantGroupe('/organisations')
+            ?? throw new RuntimeException('Le groupe /organisations est absent du realm Keycloak.');
+
+        $reponse = $this->requete()->post($this->urlAdmin("/groups/{$parent}/children"), ['name' => $code]);
+
+        if ($reponse->status() !== 409) {
+            $reponse->throw();
+        }
+
+        Cache::forget('keycloak.groupe.'.md5("/organisations/{$code}"));
+    }
+
     public function ajouterAuGroupe(string $identifiant, string $identifiantGroupe): void
     {
         $this->requete()->put($this->urlAdmin("/users/{$identifiant}/groups/{$identifiantGroupe}"))->throw();

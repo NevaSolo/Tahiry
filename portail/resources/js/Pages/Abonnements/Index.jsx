@@ -197,6 +197,12 @@ export default function Abonnements({ abonnement, historique, demandes, factures
                                             {d.auteur ? `${d.auteur} · ` : ''}
                                             {ilYa(d.creeLe)}
                                         </span>
+                                        {d.reponse && (
+                                            <span className="mt-2 block rounded-champ border-l-4 border-primaire bg-primaire-clair/60 px-3 py-2 text-xs whitespace-pre-line text-texte">
+                                                <span className="font-semibold text-primaire-fonce">Réponse de Tahiry : </span>
+                                                {d.reponse}
+                                            </span>
+                                        )}
                                     </span>
                                     <Badge type={STATUTS_DEMANDE[d.statut]?.[1] ?? 'neutre'}>{STATUTS_DEMANDE[d.statut]?.[0] ?? d.statut}</Badge>
                                 </li>

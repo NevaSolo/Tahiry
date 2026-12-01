@@ -5,6 +5,7 @@ namespace App\Actions\Utilisateurs;
 use App\Jobs\SynchroniserUtilisateurKeycloak;
 use App\Models\JournalAudit;
 use App\Models\Utilisateur;
+use App\Services\Webhooks;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -39,8 +40,9 @@ class ChangerStatutUtilisateur
 
         JournalAudit::consigner('utilisateur_desactive', $acteur, $cible, ['statut' => $avant], ['statut' => 'desactive']);
 
-        // Désactive le compte Keycloak et ferme ses sessions
+        // Désactive le compte Keycloak et ferme ses sessions ; prévient les outils (webhook user.disabled)
         SynchroniserUtilisateurKeycloak::dispatch($cible->id);
+        app(Webhooks::class)->statutUtilisateur($cible);
     }
 
     public function reactiver(Utilisateur $acteur, Utilisateur $cible): void
@@ -67,6 +69,7 @@ class ChangerStatutUtilisateur
 
         JournalAudit::consigner('utilisateur_reactive', $acteur, $cible, ['statut' => $avant], ['statut' => 'actif']);
         SynchroniserUtilisateurKeycloak::dispatch($cible->id);
+        app(Webhooks::class)->statutUtilisateur($cible);
     }
 
     private function autresAdministrateursActifs(Utilisateur $cible): int

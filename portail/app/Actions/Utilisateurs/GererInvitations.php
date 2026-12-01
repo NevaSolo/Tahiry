@@ -5,6 +5,7 @@ namespace App\Actions\Utilisateurs;
 use App\Exceptions\ConnexionRefusee;
 use App\Jobs\SynchroniserUtilisateurKeycloak;
 use App\Models\Invitation;
+use App\Models\Organisation;
 use App\Models\JournalAudit;
 use App\Models\Utilisateur;
 use App\Services\CompteKeycloakExistant;
@@ -29,16 +30,17 @@ class GererInvitations
     /**
      * @param  array{prenom: string, nom: string, email: string, telephone?: ?string, agence_id?: ?int, role_portail: string, acces: array<string, string>}  $donnees
      */
-    public function inviter(Utilisateur $acteur, array $donnees): Utilisateur
+    public function inviter(Utilisateur $acteur, array $donnees, ?Organisation $organisation = null): Utilisateur
     {
-        $organisation = $acteur->organisation;
+        // Par défaut l'organisation de la personne qui invite ; le back-office éditeur peut viser une organisation cliente
+        $organisation ??= $acteur->organisation;
         $email = mb_strtolower(trim($donnees['email']));
 
         if (Utilisateur::where('email', $email)->exists()) {
             throw ValidationException::withMessages(['email' => 'Cette adresse e-mail est déjà utilisée par un compte Tahiry.']);
         }
 
-        $this->verifierLimite($acteur);
+        $this->verifierLimite($organisation);
         $acces = ValidationAcces::convertir($donnees['acces'] ?? [], OutilsSouscrits::pour($organisation));
 
         try {
@@ -184,15 +186,15 @@ class GererInvitations
     }
 
     /** Comptes actifs + invitations en attente ne dépassent pas la limite de l'abonnement. */
-    private function verifierLimite(Utilisateur $acteur): void
+    private function verifierLimite(Organisation $organisation): void
     {
-        $limite = $acteur->organisation->abonnementEnVigueur?->limiteUtilisateurs();
+        $limite = $organisation->abonnementEnVigueur?->limiteUtilisateurs();
 
         if ($limite === null) {
             return;
         }
 
-        $occupes = Utilisateur::where('organisation_id', $acteur->organisation_id)->whereIn('statut', ['actif', 'invite'])->count();
+        $occupes = Utilisateur::where('organisation_id', $organisation->id)->whereIn('statut', ['actif', 'invite'])->count();
 
         if ($occupes >= $limite) {
             throw ValidationException::withMessages([

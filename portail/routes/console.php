@@ -14,6 +14,13 @@ Schedule::command('tahiry:alertes-echeance')
     ->withoutOverlapping()
     ->onOneServer();
 
+// Abonnements dont le délai de grâce vient de s'écouler : webhook subscription.expired aux outils, chaque nuit
+Schedule::command('tahiry:verifier-abonnements')
+    ->dailyAt('00:30')
+    ->timezone('Indian/Antananarivo')
+    ->withoutOverlapping()
+    ->onOneServer();
+
 // Journal d'audit : suppression des entrées de plus de 12 mois, le 2 de chaque mois
 Schedule::command('tahiry:purger-journal')
     ->monthlyOn(2, '03:00')
