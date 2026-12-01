@@ -1,4 +1,5 @@
 import { Head, router, useForm } from '@inertiajs/react';
+import { confirmer } from '../../../Components/Confirmation';
 import { useCallback, useState } from 'react';
 import Modale, { Champ, styleSaisie } from '../../../Components/admin/Modale';
 import Badge from '../../../Components/Badge';
@@ -274,7 +275,7 @@ function SecretGenere({ secret }) {
 export default function Catalogue({ outils, offres, statutsOutil, secretGenere }) {
     const [edition, setEdition] = useState(null); // { type: 'outil' | 'offre', element | null }
     const fermer = useCallback(() => setEdition(null), []);
-    const poster = (url, message) => (!message || window.confirm(message)) && router.post(url, {}, { preserveScroll: true });
+    const poster = async (url, confirmation) => (!confirmation || (await confirmer(confirmation))) && router.post(url, {}, { preserveScroll: true });
     const petitBouton = 'rounded-champ border border-bordure px-2.5 py-1 text-xs font-semibold hover:bg-fond';
 
     return (
@@ -335,7 +336,7 @@ export default function Catalogue({ outils, offres, statutsOutil, secretGenere }
                                             <button type="button" onClick={() => setEdition({ type: 'outil', element: o })} className={`${petitBouton} text-primaire`}>Modifier</button>
                                             {o.urlWebhook && (
                                                 <>
-                                                    <button type="button" onClick={() => poster(`/admin/catalogue/outils/${o.id}/secret`, o.secretConfigure ? `Générer un nouveau secret pour « ${o.nom} » ? L’ancien cessera aussitôt de fonctionner : l’outil refusera les webhooks tant qu’il n’aura pas le nouveau.` : null)} className={`${petitBouton} text-texte`}>
+                                                    <button type="button" onClick={() => poster(`/admin/catalogue/outils/${o.id}/secret`, o.secretConfigure ? { titre: `Nouveau secret pour « ${o.nom} » ?`, message: 'L’ancien cesse aussitôt de fonctionner : l’outil refusera les webhooks tant que le nouveau secret n’aura pas été recopié dans sa configuration.', libelle: 'Générer un nouveau secret', danger: true } : null)} className={`${petitBouton} text-texte`}>
                                                         {o.secretConfigure ? 'Nouveau secret' : 'Générer le secret'}
                                                     </button>
                                                     {o.secretConfigure && <button type="button" onClick={() => poster(`/admin/catalogue/outils/${o.id}/test`)} className={`${petitBouton} text-texte`}>Tester</button>}

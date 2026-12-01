@@ -14,7 +14,7 @@ class Organisation extends Model
     protected $table = 'organisations';
 
     protected $fillable = [
-        'code', 'nom', 'type', 'nif', 'stat', 'adresse', 'telephone', 'email', 'chemin_logo', 'statut',
+        'code', 'nom', 'type', 'nif', 'stat', 'adresse', 'telephone', 'email', 'chemin_logo', 'fuseau_horaire', 'statut',
     ];
 
     protected $attributes = [
@@ -34,6 +34,11 @@ class Organisation extends Model
     public function abonnements(): HasMany
     {
         return $this->hasMany(Abonnement::class, 'organisation_id');
+    }
+
+    public function tickets(): HasMany
+    {
+        return $this->hasMany(TicketSupport::class, 'organisation_id');
     }
 
     /** Abonnement donnant actuellement accès aux outils (délai de grâce compris). */

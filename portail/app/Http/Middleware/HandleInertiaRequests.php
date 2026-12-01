@@ -59,6 +59,7 @@ class HandleInertiaRequests extends Middleware
                         'organisation' => [
                             'code' => $u->organisation->code,
                             'nom' => $u->organisation->nom,
+                            'logo' => $u->organisation->chemin_logo ? route('organisation.logo', ['v' => $u->organisation->modifie_le?->timestamp]) : null,
                         ],
                         'agence' => $u->agence?->nom,
                     ] : null;
@@ -73,6 +74,7 @@ class HandleInertiaRequests extends Middleware
             'backOffice' => fn () => $request->user()?->estSuperAdmin() ? [
                 'demandesNouvelles' => \App\Models\DemandeDemo::where('statut', 'nouvelle')->count()
                     + \App\Models\DemandeAbonnement::where('statut', 'nouvelle')->count(),
+                'supportEnAttente' => \App\Models\TicketSupport::where('statut', 'ouvert')->count(),
             ] : null,
             // Messages flash affichés par l'interface (succès, erreur…)
             'flash' => [

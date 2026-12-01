@@ -44,6 +44,11 @@ class LectureJournal
         'abonnement_annule' => ['Abonnement annulé', 'abonnement'],
         'demande_suivie' => ['Suivi d’une demande', 'abonnement'],
         'outil_cree' => ['Outil ajouté au catalogue', 'administration'],
+        'agence_creee' => ['Agence créée', 'utilisateurs'],
+        'ticket_support_cree' => ['Demande d’assistance envoyée', 'autre'],
+        'ticket_support_suivi' => ['Suivi d’une demande d’assistance', 'autre'],
+        'agence_modifiee' => ['Agence modifiée', 'utilisateurs'],
+        'agence_supprimee' => ['Agence supprimée', 'utilisateurs'],
         'outil_modifie' => ['Outil modifié', 'administration'],
         'secret_webhook_renouvele' => ['Secret de webhook renouvelé', 'securite'],
         'webhook_teste' => ['Webhook testé', 'administration'],
@@ -162,6 +167,10 @@ class LectureJournal
             'abonnement_reactive', 'abonnement_annule' => $apres['offre'] ?? null,
             'outil_modifie', 'offre_modifiee' => 'Champs : '.implode(', ', array_keys(array_filter($apres, fn ($v, $k) => ($avant[$k] ?? null) !== $v, ARRAY_FILTER_USE_BOTH))),
             'webhook_teste' => ($apres['resultat'] ?? '') === 'livre' ? 'Reçu par l’outil' : 'Échec'.(isset($apres['code_http']) ? " (HTTP {$apres['code_http']})" : ''),
+            'ticket_support_cree' => trim(($apres['reference'] ?? '').' · '.(\App\Models\TicketSupport::CATEGORIES[$apres['categorie'] ?? ''] ?? '')),
+            'ticket_support_suivi' => ($apres['reference'] ?? '').(($avant['statut'] ?? null) !== ($apres['statut'] ?? null) ? ' · statut : '.($apres['statut'] ?? '') : ' · prise en charge'),
+            'agence_creee', 'agence_supprimee' => $apres['nom'] ?? null,
+            'agence_modifiee' => trim(($avant['nom'] ?? '').' → '.($apres['nom'] ?? '')),
             'webhooks_relances' => ($apres['nombre'] ?? 0).' envoi(s)',
             'demande_suivie' => ($avant['statut'] ?? null) !== ($apres['statut'] ?? null)
                 ? 'Statut : '.(self::STATUTS_DEMANDE[$avant['statut'] ?? ''] ?? ($avant['statut'] ?? '?')).' → '.(self::STATUTS_DEMANDE[$apres['statut'] ?? ''] ?? ($apres['statut'] ?? '?'))

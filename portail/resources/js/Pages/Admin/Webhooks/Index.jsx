@@ -1,4 +1,5 @@
 import { Head, router } from '@inertiajs/react';
+import { confirmer } from '../../../Components/Confirmation';
 import Badge from '../../../Components/Badge';
 import IconeOutil from '../../../Components/IconeOutil';
 import Pagination from '../../../Components/Pagination';
@@ -23,9 +24,14 @@ export default function Webhooks({ envois, filtres, totaux, outils, evenements }
         const p = Object.fromEntries(Object.entries({ ...filtres, ...changements }).filter(([, v]) => v));
         router.get('/admin/webhooks', p, { preserveState: true, preserveScroll: true, replace: true });
     };
-    const relancerTout = () => {
+    const relancerTout = async () => {
         const cible = outils.find((o) => o.id === Number(filtres.outil));
-        if (window.confirm(`Relancer tous les envois abandonnés${cible ? ` vers ${cible.nom}` : ''} ? Faites-le une fois l’outil de nouveau joignable.`)) {
+        const ok = await confirmer({
+            titre: `Relancer les envois abandonnés${cible ? ` vers ${cible.nom}` : ''} ?`,
+            message: 'Ils repartent dans l’ordre d’origine. Faites-le une fois l’outil de nouveau joignable ; il ignore ceux qu’il a déjà traités.',
+            libelle: 'Relancer',
+        });
+        if (ok) {
             router.post('/admin/webhooks/relancer', { outil: filtres.outil || null }, { preserveScroll: true });
         }
     };

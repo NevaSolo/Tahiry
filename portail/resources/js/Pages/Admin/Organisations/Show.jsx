@@ -1,4 +1,5 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
+import { confirmer } from '../../../Components/Confirmation';
 import { useCallback, useState } from 'react';
 import Badge from '../../../Components/Badge';
 import FacturesAdmin from '../../../Components/admin/FacturesAdmin';
@@ -51,7 +52,7 @@ function ModaleSuspensionAbonnement({ abonnement, onFermer }) {
 }
 
 function ActionsAbonnement({ a, onSuspendre }) {
-    const poster = (action, message) => window.confirm(message) && router.post(`/admin/abonnements/${a.id}/${action}`, {}, { preserveScroll: true });
+    const poster = async (action, confirmation) => (await confirmer(confirmation)) && router.post(`/admin/abonnements/${a.id}/${action}`, {}, { preserveScroll: true });
     const bouton = 'rounded-champ border border-bordure px-2.5 py-1 text-xs font-semibold hover:bg-fond';
     const ouvert = a.etat === 'en_cours' || a.etat === 'a_venir';
 
@@ -61,10 +62,10 @@ function ActionsAbonnement({ a, onSuspendre }) {
                 <button type="button" onClick={() => onSuspendre(a)} className={`${bouton} text-erreur`}>Suspendre…</button>
             )}
             {a.statut === 'suspendu' && (
-                <button type="button" onClick={() => poster('reactiver', `Réactiver l’abonnement ${a.offre} ?`)} className={`${bouton} text-primaire`}>Réactiver</button>
+                <button type="button" onClick={() => poster('reactiver', { titre: `Réactiver l’abonnement ${a.offre} ?`, message: 'Les outils de l’offre se rouvrent aussitôt pour toute l’organisation.', libelle: 'Réactiver' })} className={`${bouton} text-primaire`}>Réactiver</button>
             )}
             {(a.statut === 'actif' || a.statut === 'suspendu') && a.factures === 0 && (
-                <button type="button" onClick={() => poster('annuler', `Annuler l’abonnement ${a.offre} (saisi par erreur) ? Il n’a aucune facture.`)} className={`${bouton} text-secondaire`}>Annuler</button>
+                <button type="button" onClick={() => poster('annuler', { titre: `Annuler l’abonnement ${a.offre} ?`, message: 'À utiliser pour un abonnement saisi par erreur : il n’a aucune facture. Il restera visible dans l’historique avec la mention « annulé ».', libelle: 'Annuler l’abonnement', danger: true })} className={`${bouton} text-secondaire`}>Annuler</button>
             )}
         </span>
     );
@@ -138,11 +139,11 @@ export default function FicheOrganisation({ organisation, abonnement, historique
     const editeur = organisation.type === 'editeur';
     const actifs = utilisateurs.filter((u) => u.statut === 'actif').length;
 
-    const basculerStatut = () => {
-        const message = suspendue
-            ? `Réactiver « ${organisation.nom} » ? Ses utilisateurs retrouveront l'accès.`
-            : `Suspendre « ${organisation.nom} » ? Ses utilisateurs perdront immédiatement l'accès au portail et aux outils (les données sont conservées).`;
-        if (window.confirm(message)) {
+    const basculerStatut = async () => {
+        const confirmation = suspendue
+            ? { titre: `Réactiver « ${organisation.nom} » ?`, message: 'Ses utilisateurs retrouvent l’accès au portail et aux outils.', libelle: 'Réactiver' }
+            : { titre: `Suspendre « ${organisation.nom} » ?`, message: 'Ses utilisateurs perdent immédiatement l’accès au portail et aux outils. Les données sont conservées et la suspension se lève à tout moment.', libelle: 'Suspendre l’organisation', danger: true };
+        if (await confirmer(confirmation)) {
             router.post(`/admin/organisations/${organisation.id}/${suspendue ? 'reactiver' : 'suspendre'}`, {}, { preserveScroll: true });
         }
     };

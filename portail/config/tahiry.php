@@ -30,6 +30,14 @@ return [
         'orange_money' => env('TAHIRY_PAIEMENT_ORANGE_MONEY', '032 00 000 00'),
     ],
 
+    // Coordonnées de l'assistance (F-41), affichées dans l'écran Support : FICTIVES tant que editeur.fictif vaut true
+    'support' => [
+        'whatsapp' => env('TAHIRY_SUPPORT_WHATSAPP', '+261 34 00 000 00'),
+        'telephone' => env('TAHIRY_SUPPORT_TELEPHONE', '+261 20 00 000 00'),
+        'email' => env('TAHIRY_SUPPORT_EMAIL', 'support@tahiry.local'),
+        'horaires' => env('TAHIRY_SUPPORT_HORAIRES', 'Du lundi au vendredi, de 8 h à 17 h (heure de Madagascar)'),
+    ],
+
     // Taux de TVA appliqué aux factures (Madagascar : 20 %)
     'taux_tva' => (float) env('TAHIRY_TAUX_TVA', 20),
 

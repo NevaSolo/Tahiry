@@ -1,5 +1,6 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
+import DialogueConfirmation from '../Components/Confirmation';
 import Icone from '../Components/Icone';
 import IconeOutil from '../Components/IconeOutil';
 
@@ -14,7 +15,8 @@ function entreesMenu(utilisateur, espace, backOffice) {
             { libelle: 'Tableau de bord', icone: 'grille', href: '/admin', exact: true },
             { libelle: 'Organisations', icone: 'utilisateurs', href: '/admin/organisations' },
             { libelle: 'Factures', icone: 'facture', href: '/admin/factures' },
-            { libelle: 'Demandes', icone: 'aide', href: '/admin/demandes', pastille: backOffice?.demandesNouvelles },
+            { libelle: 'Demandes', icone: 'abonnement', href: '/admin/demandes', pastille: backOffice?.demandesNouvelles },
+            { libelle: 'Support', icone: 'aide', href: '/admin/support', pastille: backOffice?.supportEnAttente },
             { libelle: 'Catalogue', icone: 'parametres', href: '/admin/catalogue' },
             { libelle: 'Webhooks', icone: 'journal', href: '/admin/webhooks' },
             { libelle: 'Retour au portail', icone: 'accueil', href: '/', separe: true },
@@ -32,8 +34,8 @@ function entreesMenu(utilisateur, espace, backOffice) {
         { libelle: 'Abonnements', icone: 'abonnement', href: '/abonnements', visible: facturation },
         { libelle: 'Facturation', icone: 'facture', href: '/factures', visible: facturation },
         { libelle: "Journal d'audit", icone: 'journal', href: '/journal', visible: admin },
-        { libelle: 'Support', icone: 'aide', visible: true, bientot: true },
-        { libelle: 'Paramètres', icone: 'parametres', visible: admin, bientot: true },
+        { libelle: 'Support', icone: 'aide', href: '/support', visible: true },
+        { libelle: 'Paramètres', icone: 'parametres', href: '/parametres', visible: admin },
     ].filter((e) => e.visible !== false);
 }
 
@@ -150,6 +152,7 @@ export default function LayoutPortail({ children, recherche, onRecherche, espace
     return (
         <div className="min-h-screen bg-white">
             <MessagesFlash />
+            <DialogueConfirmation />
 
             {/* En-tête */}
             <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-bordure bg-white px-4 lg:px-6">
@@ -189,7 +192,10 @@ export default function LayoutPortail({ children, recherche, onRecherche, espace
                     <button type="button" className="relative text-secondaire hover:text-encre" aria-label="Notifications" title="Notifications (bientôt)">
                         <Icone nom="cloche" className="h-5 w-5" />
                     </button>
-                    <span className="hidden text-sm font-semibold text-encre sm:block">{utilisateur.organisation.nom}</span>
+                    <span className="hidden items-center gap-2 text-sm font-semibold text-encre sm:flex">
+                        {utilisateur.organisation.logo && <img src={utilisateur.organisation.logo} alt="" className="h-7 max-w-24 object-contain" />}
+                        {utilisateur.organisation.nom}
+                    </span>
                     <MenuUtilisateur utilisateur={utilisateur} />
                 </div>
             </header>

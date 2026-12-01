@@ -23,7 +23,7 @@ class MoiController extends Controller
             'email' => $u->email,
             'langue' => $u->langue,
             'rolePortail' => $u->role_portail,
-            'organisation' => ['code' => $u->organisation->code, 'nom' => $u->organisation->nom],
+            'organisation' => ['code' => $u->organisation->code, 'nom' => $u->organisation->nom, 'fuseauHoraire' => $u->organisation->fuseau_horaire],
             'agence' => $u->agence?->nom,
         ]]);
     }

@@ -8,7 +8,9 @@ use App\Http\Controllers\FactureController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\JournalAuditController;
 use App\Http\Controllers\LanceurController;
+use App\Http\Controllers\ParametresController;
 use App\Http\Controllers\SecuriteCompteController;
+use App\Http\Controllers\SupportController;
 use App\Http\Controllers\UtilisateurController;
 use Illuminate\Support\Facades\Route;
 
@@ -49,6 +51,24 @@ Route::middleware(['auth', 'compte.actif'])->group(function () {
 
     // Journal d'audit de l'organisation (F-50) : administrateurs (JournalAuditPolicy)
     Route::get('/journal', [JournalAuditController::class, 'index'])->name('journal.index');
+
+    // Assistance (F-41) : chacun ses demandes, l'administrateur toutes celles de l'organisation
+    Route::get('/support', [SupportController::class, 'index'])->name('support.index');
+    Route::post('/support', [SupportController::class, 'store'])->middleware('throttle:10,1')->name('support.store');
+    Route::get('/support/{ticket}', [SupportController::class, 'show'])->whereNumber('ticket')->name('support.show');
+    Route::post('/support/{ticket}/messages', [SupportController::class, 'repondre'])->middleware('throttle:30,1')->name('support.repondre');
+    Route::post('/support/{ticket}/resolu', [SupportController::class, 'resoudre'])->name('support.resoudre');
+    Route::get('/support/pieces/{message}', [SupportController::class, 'piece'])->name('support.piece');
+
+    // Paramètres de l'organisation (administrateurs) : profil, logo, agences
+    Route::get('/parametres', [ParametresController::class, 'index'])->name('parametres.index');
+    Route::patch('/parametres/profil', [ParametresController::class, 'profil'])->name('parametres.profil');
+    Route::post('/parametres/logo', [ParametresController::class, 'logo'])->middleware('throttle:10,1')->name('parametres.logo');
+    Route::delete('/parametres/logo', [ParametresController::class, 'supprimerLogo'])->name('parametres.logo.supprimer');
+    Route::post('/parametres/agences', [ParametresController::class, 'creerAgence'])->name('parametres.agences.store');
+    Route::patch('/parametres/agences/{agence}', [ParametresController::class, 'modifierAgence'])->name('parametres.agences.update');
+    Route::delete('/parametres/agences/{agence}', [ParametresController::class, 'supprimerAgence'])->name('parametres.agences.destroy');
+    Route::get('/organisation/logo', [ParametresController::class, 'afficherLogo'])->name('organisation.logo');
     Route::get('/journal/export', [JournalAuditController::class, 'exporter'])
         ->middleware('throttle:10,1')
         ->name('journal.export');
@@ -96,6 +116,10 @@ Route::middleware(['auth', 'compte.actif'])->group(function () {
         Route::post('/catalogue/offres', [Admin\CatalogueController::class, 'storeOffre'])->name('catalogue.offres.store');
         Route::patch('/catalogue/offres/{offre}', [Admin\CatalogueController::class, 'updateOffre'])->name('catalogue.offres.update');
         Route::get('/webhooks', [Admin\WebhookController::class, 'index'])->name('webhooks.index');
+        Route::get('/support', [Admin\SupportController::class, 'index'])->name('support.index');
+        Route::get('/support/{ticket}', [Admin\SupportController::class, 'show'])->whereNumber('ticket')->name('support.show');
+        Route::post('/support/{ticket}/messages', [Admin\SupportController::class, 'repondre'])->name('support.repondre');
+        Route::patch('/support/{ticket}', [Admin\SupportController::class, 'mettreAJour'])->name('support.update');
         Route::post('/webhooks/relancer', [Admin\WebhookController::class, 'relancerTout'])->name('webhooks.relancer-tout');
         Route::post('/webhooks/{envoi}/relancer', [Admin\WebhookController::class, 'relancer'])->name('webhooks.relancer');
         Route::post('/abonnements/{abonnement}/suspendre', [Admin\AbonnementController::class, 'suspendre'])->name('abonnements.suspendre');
