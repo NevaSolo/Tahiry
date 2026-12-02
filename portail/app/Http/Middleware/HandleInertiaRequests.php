@@ -40,8 +40,13 @@ class HandleInertiaRequests extends Middleware
             'application' => [
                 'nom' => config('app.name'),
                 'langue' => app()->getLocale(),
+                'langues' => config('tahiry.langues'),
             ],
             // Utilisateur connecté, disponible dans toutes les pages (usePage().props.auth.utilisateur)
+            // Dictionnaire de la langue courante pour t() côté React (lang/<code>.json) ; vide en français, la langue source
+            'traductions' => fn () => app()->getLocale() === config('app.fallback_locale')
+                ? (object) []
+                : (object) app('translator')->getLoader()->load(app()->getLocale(), '*', '*'),
             'auth' => [
                 'utilisateur' => function () use ($request) {
                     $u = $request->user()?->loadMissing('organisation', 'agence');

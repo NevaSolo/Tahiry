@@ -12,6 +12,7 @@ use App\Http\Controllers\LanceurController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ParametresController;
 use App\Http\Controllers\PreferencesOutilsController;
+use App\Http\Controllers\LangueController;
 use App\Http\Controllers\SecuriteCompteController;
 use App\Http\Controllers\SupportController;
 use App\Http\Controllers\UtilisateurController;
@@ -95,6 +96,9 @@ Route::middleware(['auth', 'compte.actif'])->group(function () {
     Route::get('/journal/export', [JournalAuditController::class, 'exporter'])
         ->middleware('throttle:10,1')
         ->name('journal.export');
+
+    // Langue de l'interface (F-80)
+    Route::patch('/compte/langue', [LangueController::class, 'update'])->name('compte.langue');
 
     // Sécurité du compte : double authentification (F-03)
     Route::get('/compte/securite', [SecuriteCompteController::class, 'index'])->name('compte.securite');

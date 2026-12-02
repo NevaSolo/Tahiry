@@ -4,25 +4,26 @@ import Cloche from '../Components/Cloche';
 import DialogueConfirmation from '../Components/Confirmation';
 import Icone from '../Components/Icone';
 import IconeOutil from '../Components/IconeOutil';
+import { useTraduction } from '../lib/traduction';
 
 /**
  * Mise en page du portail (maquette 2) : en-tête, menu latéral selon le rôle, messages flash.
  * Les entrées « bientôt » correspondent aux écrans des prochains lots.
  */
-function entreesMenu(utilisateur, espace, backOffice) {
+function entreesMenu(utilisateur, espace, backOffice, t) {
     // Back-office éditeur (super-admin)
     if (espace === 'admin') {
         return [
-            { libelle: 'Tableau de bord', icone: 'grille', href: '/admin', exact: true },
-            { libelle: 'Organisations', icone: 'utilisateurs', href: '/admin/organisations' },
-            { libelle: 'Factures', icone: 'facture', href: '/admin/factures' },
-            { libelle: 'Demandes', icone: 'abonnement', href: '/admin/demandes', pastille: backOffice?.demandesNouvelles },
-            { libelle: 'Support', icone: 'aide', href: '/admin/support', pastille: backOffice?.supportEnAttente },
-            { libelle: 'Catalogue', icone: 'parametres', href: '/admin/catalogue' },
-            { libelle: 'Annonces', icone: 'cloche', href: '/admin/annonces' },
-            { libelle: 'Supervision', icone: 'alerte', href: '/admin/supervision' },
-            { libelle: 'Webhooks', icone: 'journal', href: '/admin/webhooks' },
-            { libelle: 'Retour au portail', icone: 'accueil', href: '/', separe: true },
+            { libelle: t('Tableau de bord'), icone: 'grille', href: '/admin', exact: true },
+            { libelle: t('Organisations'), icone: 'utilisateurs', href: '/admin/organisations' },
+            { libelle: t('Factures'), icone: 'facture', href: '/admin/factures' },
+            { libelle: t('Demandes'), icone: 'abonnement', href: '/admin/demandes', pastille: backOffice?.demandesNouvelles },
+            { libelle: t('Support'), icone: 'aide', href: '/admin/support', pastille: backOffice?.supportEnAttente },
+            { libelle: t('Catalogue'), icone: 'parametres', href: '/admin/catalogue' },
+            { libelle: t('Annonces'), icone: 'cloche', href: '/admin/annonces' },
+            { libelle: t('Supervision'), icone: 'alerte', href: '/admin/supervision' },
+            { libelle: t('Webhooks'), icone: 'journal', href: '/admin/webhooks' },
+            { libelle: t('Retour au portail'), icone: 'accueil', href: '/', separe: true },
         ];
     }
 
@@ -30,20 +31,21 @@ function entreesMenu(utilisateur, espace, backOffice) {
     const facturation = admin || utilisateur.rolePortail === 'facturation';
 
     return [
-        ...(utilisateur.estSuperAdmin ? [{ libelle: 'Back-office éditeur', icone: 'parametres', href: '/admin', visible: true, separe: true }] : []),
-        { libelle: 'Accueil', icone: 'accueil', href: '/', visible: true },
-        { libelle: 'Mes outils', icone: 'grille', href: '/#outils', visible: true },
-        { libelle: 'Utilisateurs', icone: 'utilisateurs', href: '/utilisateurs', visible: admin },
-        { libelle: 'Abonnements', icone: 'abonnement', href: '/abonnements', visible: facturation },
-        { libelle: 'Facturation', icone: 'facture', href: '/factures', visible: facturation },
-        { libelle: "Journal d'audit", icone: 'journal', href: '/journal', visible: admin },
-        { libelle: 'Support', icone: 'aide', href: '/support', visible: true },
-        { libelle: 'Paramètres', icone: 'parametres', href: '/parametres', visible: admin },
+        ...(utilisateur.estSuperAdmin ? [{ libelle: t('Back-office éditeur'), icone: 'parametres', href: '/admin', visible: true, separe: true }] : []),
+        { libelle: t('Accueil'), icone: 'accueil', href: '/', visible: true },
+        { libelle: t('Mes outils'), icone: 'grille', href: '/#outils', visible: true },
+        { libelle: t('Utilisateurs'), icone: 'utilisateurs', href: '/utilisateurs', visible: admin },
+        { libelle: t('Abonnements'), icone: 'abonnement', href: '/abonnements', visible: facturation },
+        { libelle: t('Facturation'), icone: 'facture', href: '/factures', visible: facturation },
+        { libelle: t("Journal d'audit"), icone: 'journal', href: '/journal', visible: admin },
+        { libelle: t('Support'), icone: 'aide', href: '/support', visible: true },
+        { libelle: t('Paramètres'), icone: 'parametres', href: '/parametres', visible: admin },
     ].filter((e) => e.visible !== false);
 }
 
 function MessagesFlash() {
     const { flash } = usePage().props;
+    const t = useTraduction();
     const [visible, setVisible] = useState(null);
 
     useEffect(() => {
@@ -64,7 +66,7 @@ function MessagesFlash() {
             <div className={`flex items-start gap-3 rounded-carte border-l-4 px-4 py-3 text-sm font-medium shadow-lg ${couleurs}`}>
                 <Icone nom={visible.type === 'succes' ? 'coche' : 'alerte'} className="mt-0.5 h-4 w-4 shrink-0" />
                 <p className="flex-1">{visible.texte}</p>
-                <button type="button" onClick={() => setVisible(null)} aria-label="Fermer le message">
+                <button type="button" onClick={() => setVisible(null)} aria-label={t('Fermer le message')}>
                     <Icone nom="fermer" className="h-4 w-4" />
                 </button>
             </div>
@@ -74,6 +76,8 @@ function MessagesFlash() {
 
 function MenuUtilisateur({ utilisateur }) {
     const [ouvert, setOuvert] = useState(false);
+    const t = useTraduction();
+    const { langues } = usePage().props.application;
     const ref = useRef(null);
 
     useEffect(() => {
@@ -88,7 +92,7 @@ function MenuUtilisateur({ utilisateur }) {
                 type="button"
                 onClick={() => setOuvert(!ouvert)}
                 className="flex h-9 w-9 items-center justify-center rounded-full bg-primaire text-xs font-bold text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-primaire focus-visible:ring-offset-2"
-                aria-label="Menu du compte"
+                aria-label={t('Menu du compte')}
                 aria-expanded={ouvert}
             >
                 {utilisateur.initiales}
@@ -101,15 +105,33 @@ function MenuUtilisateur({ utilisateur }) {
                     </div>
                     <Link href="/compte/securite" className="mt-1 flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-texte hover:bg-fond">
                         <Icone nom="journal" className="h-4 w-4" />
-                        Sécurité du compte
+                        {t('Sécurité du compte')}
                     </Link>
+                    {/* Langue de l'interface (F-80) : enregistrée sur le compte */}
+                    <div className="mt-1 border-t border-bordure px-4 pt-2 pb-1">
+                        <p className="text-xs font-semibold text-secondaire">{t('Langue')}</p>
+                        <div className="mt-1.5 flex gap-1.5" role="group" aria-label={t('Langue')}>
+                            {Object.entries(langues).map(([code, nom]) => (
+                                <button
+                                    key={code}
+                                    type="button"
+                                    lang={code}
+                                    aria-pressed={t.langue === code}
+                                    onClick={() => t.langue !== code && router.patch('/compte/langue', { langue: code }, { preserveScroll: true, onSuccess: () => setOuvert(false) })}
+                                    className={`flex-1 rounded-champ border px-2 py-1 text-xs font-semibold ${t.langue === code ? 'border-primaire bg-primaire-clair text-primaire-fonce' : 'border-bordure text-texte hover:bg-fond'}`}
+                                >
+                                    {nom}
+                                </button>
+                            ))}
+                        </div>
+                    </div>
                     <button
                         type="button"
                         onClick={() => router.post('/deconnexion')}
                         className="mt-1 flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-texte hover:bg-fond"
                     >
                         <Icone nom="sortie" className="h-4 w-4" />
-                        Se déconnecter
+                        {t('Se déconnecter')}
                     </button>
                 </div>
             )}
@@ -121,11 +143,16 @@ export default function LayoutPortail({ children, recherche, onRecherche, espace
     const { props, url } = usePage();
     const utilisateur = props.auth.utilisateur;
     const [menuMobile, setMenuMobile] = useState(false);
+    const t = useTraduction();
+    // Langue du document (lecteurs d'écran, césure) : suit le choix fait sans rechargement complet
+    useEffect(() => {
+        document.documentElement.lang = t.langue;
+    }, [t.langue]);
     const cheminActuel = url.split('?')[0].split('#')[0];
 
     const menu = (
-        <nav className="space-y-1 p-3" aria-label="Menu principal">
-            {entreesMenu(utilisateur, espace, props.backOffice).map((e) => {
+        <nav className="space-y-1 p-3" aria-label={t('Menu principal')}>
+            {entreesMenu(utilisateur, espace, props.backOffice, t).map((e) => {
                 // « Mes outils » est une ancre de l'accueil : seule l'entrée « Accueil » est surlignée sur « / »
                 const actif =
                     e.href && !e.href.includes('#') && (e.href === '/' || e.exact ? cheminActuel === e.href : cheminActuel.startsWith(e.href));
@@ -134,17 +161,17 @@ export default function LayoutPortail({ children, recherche, onRecherche, espace
                 } ${e.separe ? 'mt-3 border-t border-bordure pt-3' : ''}`;
 
                 return e.bientot ? (
-                    <span key={e.libelle} className={`${classes} cursor-default opacity-60`} title="Disponible prochainement">
+                    <span key={e.libelle} className={`${classes} cursor-default opacity-60`} title={t('Disponible prochainement')}>
                         <Icone nom={e.icone} className="h-[18px] w-[18px]" />
                         <span className="flex-1">{e.libelle}</span>
-                        <span className="text-[10px] font-medium text-secondaire">bientôt</span>
+                        <span className="text-[10px] font-medium text-secondaire">{t('bientôt')}</span>
                     </span>
                 ) : (
                     <Link key={e.libelle} href={e.href} className={`${classes} hover:bg-white`} onClick={() => setMenuMobile(false)}>
                         <Icone nom={e.icone} className="h-[18px] w-[18px]" />
                         <span className="flex-1">{e.libelle}</span>
                         {e.pastille > 0 && (
-                            <span className="rounded-full bg-accent px-1.5 py-0.5 text-[10px] font-bold text-white" title={`${e.pastille} nouvelle(s) demande(s)`}>{e.pastille}</span>
+                            <span className="rounded-full bg-accent px-1.5 py-0.5 text-[10px] font-bold text-white" title={t(':n nouvelle(s) demande(s)', { n: e.pastille })}>{e.pastille}</span>
                         )}
                     </Link>
                 );
@@ -159,7 +186,7 @@ export default function LayoutPortail({ children, recherche, onRecherche, espace
 
             {/* En-tête */}
             <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-bordure bg-white px-4 lg:px-6">
-                <button type="button" className="text-texte lg:hidden" onClick={() => setMenuMobile(!menuMobile)} aria-label="Ouvrir le menu">
+                <button type="button" className="text-texte lg:hidden" onClick={() => setMenuMobile(!menuMobile)} aria-label={t('Ouvrir le menu')}>
                     <Icone nom="menu" className="h-6 w-6" />
                 </button>
                 <Link href="/" className="flex items-center gap-2.5">
@@ -177,7 +204,7 @@ export default function LayoutPortail({ children, recherche, onRecherche, espace
                             type="search"
                             value={recherche}
                             onChange={(e) => onRecherche(e.target.value)}
-                            placeholder="Rechercher un outil…"
+                            placeholder={t('Rechercher un outil…')}
                             className="w-full bg-transparent text-sm text-encre placeholder:text-secondaire focus:outline-none"
                         />
                     </label>
@@ -209,8 +236,8 @@ export default function LayoutPortail({ children, recherche, onRecherche, espace
                         <div className="absolute inset-0 bg-encre/40" onClick={() => setMenuMobile(false)} />
                         <aside className="relative h-full w-64 bg-fond shadow-xl">
                             <div className="flex h-16 items-center justify-between border-b border-bordure px-4">
-                                <span className="font-bold text-encre">Menu</span>
-                                <button type="button" onClick={() => setMenuMobile(false)} aria-label="Fermer le menu">
+                                <span className="font-bold text-encre">{t('Menu')}</span>
+                                <button type="button" onClick={() => setMenuMobile(false)} aria-label={t('Fermer le menu')}>
                                     <Icone nom="fermer" className="h-5 w-5" />
                                 </button>
                             </div>

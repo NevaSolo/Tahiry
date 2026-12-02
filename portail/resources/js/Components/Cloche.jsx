@@ -2,6 +2,7 @@ import { Link, router, usePage } from '@inertiajs/react';
 import axios from 'axios';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ilYa } from '../lib/format';
+import { useTraduction } from '../lib/traduction';
 import Icone from './Icone';
 
 /** Icône et couleur de chaque type de notification. */
@@ -34,6 +35,7 @@ export default function Cloche() {
     const [ouvert, setOuvert] = useState(false);
     const [liste, setListe] = useState(null);
     const zone = useRef(null);
+    const t = useTraduction();
 
     // Le compteur partagé par Inertia fait foi à chaque changement de page
     useEffect(() => setNonLues(notificationsNonLues ?? 0), [notificationsNonLues]);
@@ -78,7 +80,7 @@ export default function Cloche() {
                 type="button"
                 onClick={() => setOuvert(!ouvert)}
                 className="relative flex h-9 w-9 items-center justify-center rounded-full text-secondaire hover:bg-fond hover:text-encre"
-                aria-label={nonLues ? `Notifications : ${nonLues} non lue(s)` : 'Notifications'}
+                aria-label={nonLues ? t('Notifications : :n non lue(s)', { n: nonLues }) : t('Notifications')}
                 aria-expanded={ouvert}
             >
                 <Icone nom="cloche" className="h-5 w-5" />
@@ -90,20 +92,20 @@ export default function Cloche() {
             </button>
 
             {ouvert && (
-                <div className="absolute right-0 z-40 mt-2 w-[22rem] max-w-[calc(100vw-2rem)] overflow-hidden rounded-carte border border-bordure bg-white shadow-xl" role="dialog" aria-label="Notifications">
+                <div className="absolute right-0 z-40 mt-2 w-[22rem] max-w-[calc(100vw-2rem)] overflow-hidden rounded-carte border border-bordure bg-white shadow-xl" role="dialog" aria-label={t('Notifications')}>
                     <div className="flex items-center justify-between border-b border-bordure px-4 py-3">
-                        <span className="text-sm font-bold text-encre">Notifications</span>
+                        <span className="text-sm font-bold text-encre">{t('Notifications')}</span>
                         {nonLues > 0 && (
                             <button type="button" onClick={toutLire} className="text-xs font-semibold text-primaire hover:underline">
-                                Tout marquer comme lu
+                                {t('Tout marquer comme lu')}
                             </button>
                         )}
                     </div>
                     <div className="max-h-[26rem] overflow-y-auto">
                         {liste === null ? (
-                            <p className="p-6 text-center text-sm text-secondaire">Chargement…</p>
+                            <p className="p-6 text-center text-sm text-secondaire">{t('Chargement…')}</p>
                         ) : liste.length === 0 ? (
-                            <p className="p-6 text-center text-sm text-secondaire">Aucune notification pour l’instant.</p>
+                            <p className="p-6 text-center text-sm text-secondaire">{t('Aucune notification pour l’instant.')}</p>
                         ) : (
                             <ul className="divide-y divide-bordure">
                                 {liste.map((n) => (
@@ -113,9 +115,9 @@ export default function Cloche() {
                                             <span className="min-w-0 flex-1">
                                                 <span className={`block text-sm ${n.lue ? 'text-texte' : 'font-semibold text-encre'}`}>{n.titre}</span>
                                                 {n.texte && <span className="mt-0.5 line-clamp-2 block text-xs text-secondaire">{n.texte}</span>}
-                                                <span className="mt-1 block text-[11px] text-secondaire">{ilYa(n.creeLe)}</span>
+                                                <span className="mt-1 block text-[11px] text-secondaire">{ilYa(n.creeLe, t.langue)}</span>
                                             </span>
-                                            {!n.lue && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-primaire" aria-label="non lue" />}
+                                            {!n.lue && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-primaire" aria-label={t('non lue')} />}
                                         </Link>
                                     </li>
                                 ))}
@@ -123,7 +125,7 @@ export default function Cloche() {
                         )}
                     </div>
                     <Link href="/notifications" onClick={() => setOuvert(false)} className="block border-t border-bordure px-4 py-2.5 text-center text-sm font-semibold text-primaire hover:bg-fond">
-                        Voir tout l’historique
+                        {t('Voir tout l’historique')}
                     </Link>
                 </div>
             )}

@@ -158,6 +158,18 @@ class SynchronisationKeycloakTest extends TestCase
             && $r['enabled'] === true && $r['firstName'] === 'Rado');
     }
 
+    public function test_la_langue_du_portail_est_recopiee_dans_keycloak(): void
+    {
+        // Compte Keycloak en français (simulé), Rado a choisi le malagasy dans le portail (F-80)
+        $this->simulerKeycloak(['/organisations/imf-fanilo', '/roles-portail/utilisateur', '/outils/recouvrement/agent']);
+        $this->rado()->updateQuietly(['langue' => 'mg']);
+
+        app(SynchronisationKeycloak::class)->synchroniser($this->rado());
+
+        Http::assertSent(fn (Request $r) => $r->method() === 'PUT' && $r->url() === self::ADMIN.'/users/'.self::SUB
+            && $r['attributes']['locale'] === ['mg'] && $r['firstName'] === 'Rado');
+    }
+
     public function test_sans_compte_keycloak_rien_n_est_fait(): void
     {
         $this->simulerKeycloak([], comptesParEmail: []);

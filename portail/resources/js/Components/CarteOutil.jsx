@@ -1,5 +1,6 @@
 import { jusqua, periode } from '../lib/format';
 import { libelleRoleOutil } from '../lib/roles';
+import { useTraduction } from '../lib/traduction';
 import Badge from './Badge';
 import Icone from './Icone';
 import IconeOutil from './IconeOutil';
@@ -12,10 +13,11 @@ import IconeOutil from './IconeOutil';
  */
 /** État technique d'un outil ouvrable (F-14) : en ligne, indisponible, ou simplement actif sans contrôle de santé. */
 function EtatTechnique({ sante }) {
+    const t = useTraduction();
     if (sante === 'hors_ligne') {
         return (
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-erreur" title="L’outil ne répond pas au contrôle de santé : il est peut-être momentanément inaccessible.">
-                <span className="h-2 w-2 rounded-full bg-erreur" /> Indisponible
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-erreur" title={t('L’outil ne répond pas au contrôle de santé : il est peut-être momentanément inaccessible.')}>
+                <span className="h-2 w-2 rounded-full bg-erreur" /> {t('Indisponible')}
             </span>
         );
     }
@@ -23,14 +25,15 @@ function EtatTechnique({ sante }) {
         return (
             <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-succes">
                 <span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-succes opacity-40" /><span className="relative h-2 w-2 rounded-full bg-succes" /></span>
-                En ligne
+                {t('En ligne')}
             </span>
         );
     }
-    return <Badge type="succes">Actif</Badge>;
+    return <Badge type="succes">{t('Actif')}</Badge>;
 }
 
 export default function CarteOutil({ outil, onOuvrirFiche }) {
+    const t = useTraduction();
     const grisee = outil.etat !== 'actif';
 
     const contenu = (
@@ -45,31 +48,31 @@ export default function CarteOutil({ outil, onOuvrirFiche }) {
             <div className="mt-3 flex items-center justify-between gap-2">
                 {outil.etat === 'actif' && outil.ouvrable && <EtatTechnique sante={outil.sante} />}
                 {outil.etat === 'actif' && !outil.ouvrable && outil.maintenance?.enCours && (
-                    <Badge type="avertissement">Maintenance {jusqua(outil.maintenance.finLe)}</Badge>
+                    <Badge type="avertissement">{t('Maintenance :jusqua', { jusqua: jusqua(outil.maintenance.finLe, t.langue) })}</Badge>
                 )}
                 {outil.etat === 'actif' && !outil.ouvrable && !outil.maintenance?.enCours && (
                     <Badge type={outil.statutCatalogue === 'maintenance' ? 'avertissement' : 'info'}>
-                        {outil.statutCatalogue === 'maintenance' ? 'En maintenance' : 'Bientôt disponible'}
+                        {outil.statutCatalogue === 'maintenance' ? t('En maintenance') : t('Bientôt disponible')}
                     </Badge>
                 )}
-                {outil.etat === 'sans_acces' && <Badge>Accès non attribué</Badge>}
-                {outil.etat === 'non_souscrit' && <Badge>Non souscrit</Badge>}
+                {outil.etat === 'sans_acces' && <Badge>{t('Accès non attribué')}</Badge>}
+                {outil.etat === 'non_souscrit' && <Badge>{t('Non souscrit')}</Badge>}
 
                 {outil.ouvrable && (
                     <span className="flex items-center gap-1 text-xs font-bold text-primaire">
-                        Ouvrir <Icone nom="fleche" className="h-3.5 w-3.5" />
+                        {t('Ouvrir')} <Icone nom="fleche" className="h-3.5 w-3.5" />
                     </span>
                 )}
-                {outil.etat === 'non_souscrit' && <span className="text-xs font-bold text-accent">Découvrir</span>}
-                {outil.etat === 'sans_acces' && <span className="text-xs font-bold text-secondaire">Détails</span>}
+                {outil.etat === 'non_souscrit' && <span className="text-xs font-bold text-accent">{t('Découvrir')}</span>}
+                {outil.etat === 'sans_acces' && <span className="text-xs font-bold text-secondaire">{t('Détails')}</span>}
             </div>
 
             {outil.etat === 'actif' && outil.maintenance && !outil.maintenance.enCours && (
-                <p className="mt-2 text-[11px] font-medium text-info">Maintenance prévue {periode(outil.maintenance.debutLe, outil.maintenance.finLe)}</p>
+                <p className="mt-2 text-[11px] font-medium text-info">{t('Maintenance prévue :periode', { periode: periode(outil.maintenance.debutLe, outil.maintenance.finLe, t.langue) })}</p>
             )}
 
             {outil.role && (
-                <p className="mt-2 text-[11px] text-secondaire">Votre rôle : {libelleRoleOutil(outil.role)}</p>
+                <p className="mt-2 text-[11px] text-secondaire">{t('Votre rôle : :role', { role: libelleRoleOutil(outil.role, t) })}</p>
             )}
         </>
     );

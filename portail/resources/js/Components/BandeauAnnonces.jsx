@@ -1,4 +1,5 @@
 import { Link, router } from '@inertiajs/react';
+import { useTraduction } from '../lib/traduction';
 import Icone from './Icone';
 
 export const NIVEAUX_ANNONCE = {
@@ -9,6 +10,7 @@ export const NIVEAUX_ANNONCE = {
 
 /** Une annonce (aussi utilisée pour l'aperçu dans le back-office). */
 export function Annonce({ annonce, onFermer }) {
+    const t = useTraduction();
     const niveau = NIVEAUX_ANNONCE[annonce.niveau] ?? NIVEAUX_ANNONCE.information;
     const classesLien = 'mt-1 inline-block text-sm font-bold underline-offset-2 hover:underline';
 
@@ -17,7 +19,7 @@ export function Annonce({ annonce, onFermer }) {
             <Icone nom={niveau.icone} className="mt-0.5 h-5 w-5 shrink-0" />
             <div className="min-w-0 flex-1">
                 <p className="text-sm">
-                    <span className="mr-2 text-[11px] font-bold tracking-wide uppercase opacity-80">{niveau.libelle}</span>
+                    <span className="mr-2 text-[11px] font-bold tracking-wide uppercase opacity-80">{t(niveau.libelle)}</span>
                     <strong>{annonce.titre}</strong>
                 </p>
                 <p className="mt-0.5 text-sm whitespace-pre-line text-texte">{annonce.texte}</p>
@@ -28,7 +30,7 @@ export function Annonce({ annonce, onFermer }) {
                 ))}
             </div>
             {onFermer && (
-                <button type="button" onClick={onFermer} className="shrink-0 rounded-full p-1 opacity-70 hover:bg-white/60 hover:opacity-100" aria-label={`Masquer l’annonce « ${annonce.titre} »`} title="Masquer">
+                <button type="button" onClick={onFermer} className="shrink-0 rounded-full p-1 opacity-70 hover:bg-white/60 hover:opacity-100" aria-label={t('Masquer l’annonce « :titre »', { titre: annonce.titre })} title={t('Masquer')}>
                     <Icone nom="fermer" className="h-4 w-4" />
                 </button>
             )}

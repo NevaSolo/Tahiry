@@ -38,6 +38,13 @@ return [
         'horaires' => env('TAHIRY_SUPPORT_HORAIRES', 'Du lundi au vendredi, de 8 h à 17 h (heure de Madagascar)'),
     ],
 
+    // Langues de l'interface (F-80). Le français est la langue source : un texte sans traduction reste en français.
+    // Traductions : lang/<code>.json, clé = texte français (même fichier pour __() côté PHP et t() côté React).
+    'langues' => [
+        'fr' => 'Français',
+        'mg' => 'Malagasy',
+    ],
+
     // Taux de TVA appliqué aux factures (Madagascar : 20 %)
     'taux_tva' => (float) env('TAHIRY_TAUX_TVA', 20),
 

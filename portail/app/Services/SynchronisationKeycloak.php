@@ -83,11 +83,16 @@ class SynchronisationKeycloak
         $actif = $utilisateur->statut !== 'desactive';
         $rapport['actif'] = $actif;
 
-        if ($compte['enabled'] !== $actif || ($compte['firstName'] ?? null) !== $utilisateur->prenom || ($compte['lastName'] ?? null) !== $utilisateur->nom) {
+        // Langue (F-80) : attribut « locale » de Keycloak, pour sa page de connexion et ses e-mails (mot de passe oublié…)
+        $langueKeycloak = $compte['attributes']['locale'][0] ?? null;
+
+        if ($compte['enabled'] !== $actif || ($compte['firstName'] ?? null) !== $utilisateur->prenom || ($compte['lastName'] ?? null) !== $utilisateur->nom
+            || $langueKeycloak !== $utilisateur->langue) {
             $this->keycloak->mettreAJourUtilisateur($utilisateur->identifiant_keycloak, array_merge($compte, [
                 'enabled' => $actif,
                 'firstName' => $utilisateur->prenom,
                 'lastName' => $utilisateur->nom,
+                'attributes' => array_merge($compte['attributes'] ?? [], ['locale' => [$utilisateur->langue]]),
             ]));
         }
 

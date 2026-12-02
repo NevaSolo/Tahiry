@@ -30,4 +30,5 @@ export const LIBELLES_STATUTS = {
     desactive: 'Désactivé',
 };
 
-export const libelleRoleOutil = (role) => LIBELLES_ROLES_OUTILS[role] ?? role;
+/** Libellé d'un rôle d'outil, traduit si une fonction t() est fournie (F-80). */
+export const libelleRoleOutil = (role, t = (texte) => texte) => (LIBELLES_ROLES_OUTILS[role] ? t(LIBELLES_ROLES_OUTILS[role]) : role);
