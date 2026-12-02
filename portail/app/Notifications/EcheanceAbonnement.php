@@ -10,8 +10,8 @@ use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
 /**
- * E-mail d'alerte : l'abonnement de l'organisation arrive à échéance (F-31).
- * Envoyé en file d'attente, aux administrateurs et à la facturation.
+ * Alerte : l'abonnement de l'organisation arrive à échéance (F-31).
+ * Envoyée en file d'attente, aux administrateurs et à la facturation : e-mail, cloche, et SMS si un mobile est renseigné.
  */
 class EcheanceAbonnement extends Notification implements ShouldQueue
 {
@@ -24,7 +24,22 @@ class EcheanceAbonnement extends Notification implements ShouldQueue
 
     public function via(Utilisateur $destinataire): array
     {
-        return ['mail', 'cloche'];
+        return $destinataire->peutRecevoirSms() ? ['mail', 'cloche', 'sms'] : ['mail', 'cloche'];
+    }
+
+    /** SMS d'un seul segment (160 caractères GSM) pour une offre au nom courant. */
+    public function toSms(Utilisateur $destinataire): string
+    {
+        $a = $this->abonnement->loadMissing('offre');
+
+        $quand = match (true) {
+            $this->joursRestants <= 0 => "aujourd'hui",
+            $this->joursRestants === 1 => 'demain',
+            default => "dans {$this->joursRestants} jours",
+        };
+
+        return "Tahiry : votre offre {$a->offre->nom} finit {$quand} ({$a->fin_le->format('d/m/Y')}). "
+            ."Outils fermés le {$a->finAcces()->format('d/m/Y')} sans renouvellement. ".route('abonnements.index');
     }
 
     /** La cloche est mise à jour immédiatement ; l'e-mail part par la file d'attente. */

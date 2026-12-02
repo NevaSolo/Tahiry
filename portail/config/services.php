@@ -49,4 +49,12 @@ return [
         'duree_invitation' => 72 * 3600,
     ],
 
+    // SMS (F-21 invitation, F-31 alertes d'échéance), voir App\Sms\Expediteur
+    'sms' => [
+        // « journal » : aucun envoi, SMS écrits dans storage/logs/sms.log (développement). Fournisseur réel : à ajouter.
+        'pilote' => env('SMS_PILOTE', 'journal'),
+        // Nom d'expéditeur affiché sur le téléphone (11 caractères au plus, selon les opérateurs)
+        'expediteur' => env('SMS_EXPEDITEUR', 'Tahiry'),
+    ],
+
 ];

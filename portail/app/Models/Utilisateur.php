@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\HorodatageFrancais;
+use App\Support\NumeroMobile;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -100,6 +101,17 @@ class Utilisateur extends Authenticatable
     public function gereAbonnement(): bool
     {
         return $this->estAdminOrganisation() || $this->role_portail === self::ROLE_FACTURATION;
+    }
+
+    /** Numéro du canal « sms » des notifications : mobile malgache normalisé, ou null. */
+    public function routeNotificationForSms(): ?string
+    {
+        return NumeroMobile::normaliser($this->telephone);
+    }
+
+    public function peutRecevoirSms(): bool
+    {
+        return $this->routeNotificationForSms() !== null;
     }
 
     /** Pas de mot de passe local : empêche toute authentification par mot de passe côté Laravel. */

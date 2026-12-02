@@ -101,7 +101,7 @@ Les ports 3306, 3307, 8000 et 8080 sont évités car souvent occupés (WAMP, aut
 ## Commandes utiles
 
 ```bash
-# Tests (portail : 68, outil Recouvrement : 22)
+# Tests (portail : 303, outil Recouvrement : 33 ; ici : php artisan test --testsuite=Feature)
 cd portail && php artisan test
 cd app-recouvrement && php artisan test
 
@@ -128,4 +128,6 @@ cd infra && docker compose restart keycloak
 | La page de connexion ne répond pas juste après `docker compose up` | Keycloak démarre encore (jusqu'à plusieurs minutes la première fois) : `docker compose logs -f keycloak`. |
 | Une modification du thème Keycloak n'apparaît pas | Recharger la page sans cache (Ctrl+F5). Le cache des thèmes est désactivé en développement. |
 | Erreur 419 au moment de se déconnecter | Cookies `localhost` partagés entre applications : vider les cookies de `localhost` et se reconnecter. |
+| Aucun SMS n'arrive sur un téléphone | Normal en développement : pilote `SMS_PILOTE=journal`, les SMS sont écrits dans `portail/storage/logs/sms.log` (et partent par la file d'attente : `composer dev`). |
+| `composer install` s'arrête sur « Could not scan for classes inside …/vendor/… » | 7-Zip ne fonctionne pas sur la machine (Composer l'utilise en priorité). Réinstaller 7-Zip, ou en attendant : `php -d disable_functions=proc_open chemin/vers/composer.phar install --no-scripts` puis `php artisan package:discover`. |
 | `php artisan pail` échoue | Non pris en charge sous Windows : utiliser `storage/logs/laravel.log`. |

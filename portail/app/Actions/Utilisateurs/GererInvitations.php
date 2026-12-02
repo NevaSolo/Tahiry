@@ -8,6 +8,7 @@ use App\Models\Invitation;
 use App\Models\Organisation;
 use App\Models\JournalAudit;
 use App\Models\Utilisateur;
+use App\Notifications\InvitationEnvoyee;
 use App\Services\CompteKeycloakExistant;
 use App\Services\KeycloakAdmin;
 use Illuminate\Support\Facades\DB;
@@ -20,6 +21,7 @@ use Throwable;
  * Inviter crée le compte local (statut « invite ») ET le compte Keycloak (sans mot de passe),
  * puis Keycloak envoie l'e-mail « choisir mon mot de passe » (lien valable 72 h).
  * Le portail ne voit jamais le mot de passe. À la première connexion, le compte devient « actif ».
+ * Si un mobile est renseigné, un SMS prévient aussi l'invité d'ouvrir cet e-mail (InvitationEnvoyee).
  */
 class GererInvitations
 {
@@ -95,6 +97,9 @@ class GererInvitations
         // Rôle portail et accès aux outils recopiés dans Keycloak (groupes)
         SynchroniserUtilisateurKeycloak::dispatch($invite->id);
 
+        // SMS « ouvrez votre e-mail » si un mobile est renseigné (le lien lui-même reste dans l'e-mail Keycloak)
+        $invite->notify(new InvitationEnvoyee);
+
         return $invite;
     }
 
@@ -116,6 +121,8 @@ class GererInvitations
         ]);
 
         JournalAudit::consigner('invitation_renvoyee', $acteur, $invite, apres: ['envoi' => $invitation->nombre_envois]);
+
+        $invite->notify(new InvitationEnvoyee);
     }
 
     /** Annule l'invitation : supprime le compte Keycloak et le compte local « invité ». */
