@@ -92,6 +92,44 @@ class WebhooksTest extends TestCase
         $this->assertFalse($this->revoque());
     }
 
+    public function test_contenu_incomplet_refuse_sans_etre_marque_comme_traite(): void
+    {
+        $livraison = (string) Str::uuid();
+
+        // Rôle absent : refusé proprement (pas d'erreur 500), et la livraison n'est pas consommée
+        $this->envoyer('user.access_changed', $this->utilisateur(), ['livraison' => $livraison])
+            ->assertStatus(422)->assertJson(['message' => 'Rôle manquant pour user.access_changed.']);
+        $this->envoyer('user.disabled', ['utilisateur' => ['email' => 'hery@exemple.mg']])->assertStatus(422);
+
+        $this->envoyer('user.access_changed', $this->utilisateur() + ['role' => null], ['livraison' => $livraison])
+            ->assertOk()->assertJson(['statut' => 'traite']);
+        $this->assertTrue($this->revoque());
+    }
+
+    public function test_echec_du_traitement_la_nouvelle_tentative_est_traitee(): void
+    {
+        $livraison = (string) Str::uuid();
+
+        // Premier appel en échec (cache indisponible), les suivants font le vrai traitement
+        $appels = 0;
+        $this->mock(Revocations::class, function ($mock) use (&$appels) {
+            $mock->shouldReceive('revoquer')->andReturnUsing(function (string $sub, string $motif) use (&$appels) {
+                if ($appels++ === 0) {
+                    throw new \RuntimeException('cache indisponible');
+                }
+
+                return (new Revocations)->revoquer($sub, $motif);
+            });
+            $mock->shouldReceive('revocation')->andReturnUsing(fn (string $sub) => (new Revocations)->revocation($sub));
+        });
+
+        $this->envoyer('user.disabled', $this->utilisateur(), ['livraison' => $livraison])->assertStatus(500);
+
+        // Le portail réessaie la même livraison : elle est traitée, la révocation n'est pas perdue
+        $this->envoyer('user.disabled', $this->utilisateur(), ['livraison' => $livraison])->assertOk()->assertJson(['statut' => 'traite']);
+        $this->assertTrue($this->revoque());
+    }
+
     public function test_reactivation_et_acces(): void
     {
         $this->envoyer('user.disabled', $this->utilisateur());
