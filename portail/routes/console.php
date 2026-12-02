@@ -33,3 +33,22 @@ Schedule::command('tahiry:generer-factures')
     ->timezone('Indian/Antananarivo')
     ->withoutOverlapping()
     ->onOneServer();
+
+// Cloche (F-40) : historique allégé chaque mois
+Schedule::command('tahiry:purger-notifications')
+    ->monthlyOn(2, '03:30')
+    ->timezone('Indian/Antananarivo')
+    ->withoutOverlapping()
+    ->onOneServer();
+
+// État des outils (F-14) : contrôle de santé chaque minute
+Schedule::command('tahiry:verifier-sante')
+    ->everyMinute()
+    ->withoutOverlapping()
+    ->onOneServer();
+
+// Annonces programmées (F-15) : envoi dans la cloche à leur heure de début
+Schedule::command('tahiry:diffuser-annonces')
+    ->everyFiveMinutes()
+    ->withoutOverlapping()
+    ->onOneServer();

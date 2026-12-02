@@ -1,4 +1,4 @@
-import { Head, router } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Badge from '../../Components/Badge';
 import Icone from '../../Components/Icone';
@@ -82,13 +82,18 @@ export default function Utilisateurs({ utilisateurs, filtres, compteurs, outilsS
                             {compteurs.invitations > 0 ? ` · ${compteurs.invitations} invitation${compteurs.invitations > 1 ? 's' : ''} en attente` : ''}
                         </p>
                     </div>
-                    <button
-                        type="button"
-                        onClick={() => setInvitationOuverte(true)}
-                        className="flex items-center gap-2 rounded-champ bg-primaire px-4 py-2.5 text-sm font-semibold text-white hover:bg-primaire-fonce"
-                    >
-                        <span className="text-base leading-none">+</span> Inviter un utilisateur
-                    </button>
+                    <span className="flex flex-wrap gap-2">
+                        <Link href="/utilisateurs/import" className="flex items-center gap-2 rounded-champ border border-bordure px-4 py-2.5 text-sm font-semibold text-primaire hover:bg-primaire-clair">
+                            Importer (CSV)
+                        </Link>
+                        <button
+                            type="button"
+                            onClick={() => setInvitationOuverte(true)}
+                            className="flex items-center gap-2 rounded-champ bg-primaire px-4 py-2.5 text-sm font-semibold text-white hover:bg-primaire-fonce"
+                        >
+                            <span className="text-base leading-none">+</span> Inviter un utilisateur
+                        </button>
+                    </span>
                 </div>
 
                 {compteurs.limite && (

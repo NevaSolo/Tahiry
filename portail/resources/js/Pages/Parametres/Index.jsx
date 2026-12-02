@@ -2,6 +2,7 @@ import { Head, router, useForm, usePage } from '@inertiajs/react';
 import { confirmer } from '../../Components/Confirmation';
 import { useRef, useState } from 'react';
 import LayoutPortail from '../../Layouts/LayoutPortail';
+import { tailleLisible } from '../../lib/format';
 
 const styleSaisie = 'h-10 w-full rounded-champ border bg-white px-3 text-sm text-encre focus:outline-none';
 const styleCourt = styleSaisie.replace('w-full', 'w-40');
@@ -79,13 +80,27 @@ function Profil({ organisation, fuseaux }) {
     );
 }
 
-function Logo({ organisation }) {
+function Logo({ organisation, tailleMaxKo }) {
     const fichier = useRef(null);
     const { errors } = usePage().props;
     const [processing, setProcessing] = useState(false);
     const [progress, setProgress] = useState(null);
+    const [erreurLocale, setErreurLocale] = useState(null);
+    const limite = tailleLisible(tailleMaxKo);
 
-    const envoyer = (f) =>
+    const envoyer = (f) => {
+        // Vérifié avant l'envoi : un fichier trop lourd serait refusé par le serveur sans explication
+        if (f.size > tailleMaxKo * 1024) {
+            setErreurLocale(`Ce fichier pèse ${tailleLisible(Math.ceil(f.size / 1024))} : le logo ne doit pas dépasser ${limite}. Réduisez l’image ou exportez-la en PNG ou WebP.`);
+            fichier.current.value = '';
+            return;
+        }
+        if (!['image/png', 'image/jpeg', 'image/webp'].includes(f.type)) {
+            setErreurLocale('Format accepté : PNG, JPEG ou WebP.');
+            fichier.current.value = '';
+            return;
+        }
+        setErreurLocale(null);
         router.post('/parametres/logo', { logo: f }, {
             preserveScroll: true,
             forceFormData: true,
@@ -97,6 +112,7 @@ function Logo({ organisation }) {
                 fichier.current.value = '';
             },
         });
+    };
 
     return (
         <div>
@@ -129,8 +145,8 @@ function Logo({ organisation }) {
                     </button>
                 )}
             </div>
-            <p className="mt-2 text-xs text-secondaire">PNG, JPEG ou WebP, 1 Mo maximum. Affiché dans l’en-tête du portail.</p>
-            {errors.logo && <p className="mt-1 text-xs font-medium text-erreur">{errors.logo}</p>}
+            <p className="mt-2 text-xs text-secondaire">PNG, JPEG ou WebP, {limite} maximum. Affiché dans l’en-tête du portail.</p>
+            {(erreurLocale || errors.logo) && <p role="alert" className="mt-1 text-xs font-medium text-erreur">{erreurLocale || errors.logo}</p>}
         </div>
     );
 }
@@ -217,7 +233,7 @@ function Agences({ agences }) {
 }
 
 /** Paramètres de l'organisation (F-20, F-24) : profil, logo, agences. */
-export default function Parametres({ organisation, agences, fuseaux }) {
+export default function Parametres({ organisation, agences, fuseaux, tailleLogoKo }) {
     return (
         <LayoutPortail>
             <Head title="Paramètres" />
@@ -232,7 +248,7 @@ export default function Parametres({ organisation, agences, fuseaux }) {
                         </Carte>
                     </div>
                     <Carte titre="Logo">
-                        <Logo organisation={organisation} />
+                        <Logo organisation={organisation} tailleMaxKo={tailleLogoKo} />
                     </Carte>
                 </div>
 

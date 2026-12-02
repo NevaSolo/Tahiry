@@ -21,7 +21,18 @@ class DemandeTraitee extends Notification implements ShouldQueue
 
     public function via(Utilisateur $destinataire): array
     {
-        return ['mail'];
+        return ['mail', 'cloche'];
+    }
+
+    /** La cloche est mise à jour immédiatement ; l'e-mail part par la file d'attente. */
+    public function viaConnections(): array
+    {
+        return ['cloche' => 'sync'];
+    }
+
+    public function toCloche(Utilisateur $destinataire): array
+    {
+        return ['type' => 'demande', 'titre' => $this->objet(), 'texte' => $this->demande->reponse, 'lien' => '/abonnements'];
     }
 
     public function objet(): string

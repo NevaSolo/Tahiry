@@ -22,7 +22,25 @@ class NouvelleDemande extends Notification implements ShouldQueue
 
     public function via(Utilisateur $destinataire): array
     {
-        return ['mail'];
+        return ['mail', 'cloche'];
+    }
+
+    /** La cloche est mise à jour immédiatement ; l'e-mail part par la file d'attente. */
+    public function viaConnections(): array
+    {
+        return ['cloche' => 'sync'];
+    }
+
+    public function toCloche(Utilisateur $destinataire): array
+    {
+        $demo = $this->demande instanceof DemandeDemo;
+
+        return [
+            'type' => 'equipe',
+            'titre' => $this->objet(),
+            'texte' => $this->demande->message,
+            'lien' => '/admin/demandes?'.http_build_query(['onglet' => $demo ? 'demos' : 'abonnement', 'demande' => $this->demande->id]),
+        ];
     }
 
     public function objet(): string

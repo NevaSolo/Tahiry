@@ -31,6 +31,12 @@ class ParametresController extends Controller
         'UTC' => 'UTC',
     ];
 
+    /** 1 Mo, bornée par la limite d'envoi du serveur. */
+    public static function tailleLogoKo(): int
+    {
+        return \App\Support\LimiteEnvoi::ko(1024);
+    }
+
     public function index(Request $requete): Response
     {
         $organisation = $this->organisation($requete);
@@ -51,6 +57,7 @@ class ParametresController extends Controller
             'agences' => $organisation->agences()->withCount('utilisateurs')->orderBy('nom')->get()
                 ->map(fn (Agence $a) => ['id' => $a->id, 'nom' => $a->nom, 'region' => $a->region, 'utilisateurs' => $a->utilisateurs_count]),
             'fuseaux' => self::FUSEAUX,
+            'tailleLogoKo' => self::tailleLogoKo(),
         ]);
     }
 
@@ -90,10 +97,11 @@ class ParametresController extends Controller
         $organisation = $this->organisation($requete);
         $requete->validate([
             // SVG exclu : il peut contenir du script
-            'logo' => ['required', 'file', 'mimes:png,jpg,jpeg,webp', 'max:1024', 'dimensions:min_width=64,min_height=64,max_width=2000,max_height=2000'],
+            'logo' => ['required', 'file', 'mimes:png,jpg,jpeg,webp', 'max:'.self::tailleLogoKo(), 'dimensions:min_width=64,min_height=64,max_width=2000,max_height=2000'],
         ], [
             'logo.mimes' => 'Format accepté : PNG, JPEG ou WebP.',
-            'logo.max' => 'Le logo ne doit pas dépasser 1 Mo.',
+            'logo.max' => 'Le logo ne doit pas dépasser '.\App\Support\Taille::lisible(self::tailleLogoKo()).'.',
+            'logo.uploaded' => 'Le logo n’a pas pu être envoyé : il dépasse probablement la taille autorisée ('.\App\Support\Taille::lisible(self::tailleLogoKo()).'). Réduisez l’image ou exportez-la en PNG ou WebP.',
             'logo.dimensions' => 'Le logo doit mesurer entre 64 et 2 000 pixels de côté.',
         ]);
 

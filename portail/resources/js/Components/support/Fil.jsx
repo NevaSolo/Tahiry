@@ -1,7 +1,7 @@
 import { useForm } from '@inertiajs/react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Badge from '../Badge';
-import { ilYa } from '../../lib/format';
+import { ilYa, tailleLisible } from '../../lib/format';
 
 export const STATUTS_SUPPORT = {
     ouvert: ['En attente de réponse', 'info'],
@@ -62,6 +62,19 @@ export function Fil({ messages, vueEquipe = false }) {
 /** Choix d'une pièce jointe : bouton, ou capture d'écran collée (Ctrl+V) dans le texte. */
 export function ChampPiece({ piece, onChange, erreur, contraintes, id = 'piece' }) {
     const entree = useRef(null);
+    const [refus, setRefus] = useState(null);
+
+    // Choisie ou collée (Ctrl+V) : une pièce trop lourde est retirée avant l'envoi, avec une explication
+    useEffect(() => {
+        if (piece && piece.size > contraintes.tailleMaxKo * 1024) {
+            setRefus(`« ${piece.name} » pèse ${taille(piece.size)} : la limite est de ${tailleLisible(contraintes.tailleMaxKo)}. Réduisez la capture ou recadrez-la.`);
+            onChange(null);
+            if (entree.current) entree.current.value = '';
+        } else if (piece) {
+            setRefus(null);
+        }
+    }, [piece]); // eslint-disable-line react-hooks/exhaustive-deps
+
     return (
         <div>
             <input
@@ -84,8 +97,8 @@ export function ChampPiece({ piece, onChange, erreur, contraintes, id = 'piece' 
                     + Joindre une capture d’écran ou un PDF
                 </label>
             )}
-            <span className="ml-2 text-xs text-secondaire">{piece ? '' : `(ou collez une capture avec Ctrl+V · ${contraintes.tailleMaxKo / 1024} Mo max.)`}</span>
-            {erreur && <p className="mt-1 text-xs font-medium text-erreur">{erreur}</p>}
+            <span className="ml-2 text-xs text-secondaire">{piece ? "" : `(ou collez une capture avec Ctrl+V · ${tailleLisible(contraintes.tailleMaxKo)} max.)`}</span>
+            {(refus || erreur) && <p role="alert" className="mt-1 text-xs font-medium text-erreur">{refus || erreur}</p>}
         </div>
     );
 }

@@ -160,6 +160,12 @@ class GererInvitations
         });
 
         JournalAudit::consigner('invitation_acceptee', $invite, $invite);
+
+        // Cloche de la personne qui a invité
+        $invitant = $invitation->invite_par ? Utilisateur::find($invitation->invite_par) : null;
+        if ($invitant?->estActif()) {
+            $invitant->notify(new \App\Notifications\InvitationAcceptee($invite));
+        }
     }
 
     private function envoyerEmail(string $identifiantKeycloak): void

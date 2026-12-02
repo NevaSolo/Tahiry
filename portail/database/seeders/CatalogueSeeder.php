@@ -19,7 +19,7 @@ class CatalogueSeeder extends Seeder
                 'code' => 'recouvrement', 'sigle' => 'RC', 'nom' => 'Recouvrement', 'couleur' => '#ea580c',
                 'description' => 'Relances, promesses et suivi des impayés',
                 'presentation' => 'Priorisez les impayés, relancez vos clients par SMS et suivez les promesses de paiement de chaque gestionnaire.',
-                'prix_indicatif' => 600000, 'url' => 'http://localhost:8101', 'client_oidc_id' => 'app-recouvrement',
+                'prix_indicatif' => 600000, 'url' => 'http://localhost:8101', 'url_sante' => 'http://localhost:8101/up', 'client_oidc_id' => 'app-recouvrement',
                 'roles_json' => ['administrateur', 'superviseur', 'agent', 'lecture'], 'ordre' => 1, 'statut' => 'actif',
             ],
             [

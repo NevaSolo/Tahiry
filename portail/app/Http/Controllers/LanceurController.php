@@ -30,6 +30,10 @@ class LanceurController extends Controller
 
         return Inertia::render('Lanceur', [
             'outils' => $this->outils->lister($utilisateur),
+            // Annonces de l'équipe Tahiry (F-15) : importantes d'abord, 3 au plus
+            'annonces' => \App\Models\Annonce::visiblesPar($utilisateur)
+                ->orderByRaw("CASE niveau WHEN 'important' THEN 0 WHEN 'nouveaute' THEN 1 ELSE 2 END")->latest('debut_le')->limit(3)->get()
+                ->map->resume()->values(),
             // Le détail de l'abonnement n'est montré qu'aux administrateurs et à la facturation
             'abonnement' => $abonnement && $utilisateur->gereAbonnement() ? [
                 'offre' => $abonnement->offre->nom,
@@ -51,6 +55,12 @@ class LanceurController extends Controller
         $utilisateur = $requete->user();
 
         if (! $this->outils->peutOuvrir($utilisateur, $outil)) {
+            $maintenance = \App\Models\Maintenance::where('outil_id', $outil->id)->whereNull('annulee_le')
+                ->where('debut_le', '<=', now())->where('fin_le', '>', now())->first();
+            if ($maintenance) {
+                return redirect()->route('accueil')->with('erreur', "« {$outil->nom} » est en maintenance jusqu’au {$maintenance->fin_le->format('d/m/Y à H\hi')}. {$maintenance->message}");
+            }
+
             return redirect()->route('accueil')
                 ->with('erreur', "Vous n'avez pas accès à l'outil « {$outil->nom} ».");
         }
@@ -58,6 +68,14 @@ class LanceurController extends Controller
         JournalAudit::consigner('ouverture_outil', $utilisateur, $outil);
 
         return redirect()->away($outil->url);
+    }
+
+    /** Masque une annonce pour cet utilisateur (F-15). */
+    public function fermerAnnonce(Request $requete, \App\Models\Annonce $annonce): RedirectResponse
+    {
+        \App\Models\AnnonceFermee::firstOrCreate(['annonce_id' => $annonce->id, 'utilisateur_id' => $requete->user()->id]);
+
+        return back();
     }
 
     /** Demande de démonstration d'un outil non souscrit. */

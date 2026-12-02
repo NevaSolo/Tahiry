@@ -5,10 +5,13 @@ use App\Http\Controllers\Admin;
 use App\Http\Controllers\Auth\ConnexionKeycloakController;
 use App\Http\Controllers\DemandeAbonnementController;
 use App\Http\Controllers\FactureController;
+use App\Http\Controllers\ImportUtilisateursController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\JournalAuditController;
 use App\Http\Controllers\LanceurController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ParametresController;
+use App\Http\Controllers\PreferencesOutilsController;
 use App\Http\Controllers\SecuriteCompteController;
 use App\Http\Controllers\SupportController;
 use App\Http\Controllers\UtilisateurController;
@@ -27,12 +30,25 @@ Route::middleware(['auth', 'compte.actif'])->group(function () {
     // Lanceur d'outils (maquette 2)
     Route::get('/', [LanceurController::class, 'index'])->name('accueil');
     Route::get('/outils/{outil:code}/ouvrir', [LanceurController::class, 'ouvrir'])->name('outils.ouvrir');
+    // Annonces : fermeture par l'utilisateur (F-15)
+    Route::post('/annonces/{annonce}/fermer', [LanceurController::class, 'fermerAnnonce'])->name('annonces.fermer');
+    // Favoris et ordre personnel (F-13)
+    Route::post('/outils/{outil:code}/epingle', [PreferencesOutilsController::class, 'epingler'])->name('outils.epingler');
+    Route::put('/outils/ordre', [PreferencesOutilsController::class, 'ordonner'])->middleware('throttle:60,1')->name('outils.ordonner');
+    Route::delete('/outils/ordre', [PreferencesOutilsController::class, 'reinitialiser'])->name('outils.ordre.reinitialiser');
     Route::post('/outils/{outil:code}/demande-demo', [LanceurController::class, 'demanderDemo'])
         ->middleware('throttle:10,1')
         ->name('outils.demande-demo');
 
     // Utilisateurs de l'organisation (maquette 4) : administrateurs uniquement (UtilisateurPolicy)
     Route::get('/utilisateurs', [UtilisateurController::class, 'index'])->name('utilisateurs.index');
+    // Import CSV (F-25) : aperçu sans effet, puis confirmation
+    Route::get('/utilisateurs/import', [ImportUtilisateursController::class, 'index'])->name('utilisateurs.import');
+    Route::get('/utilisateurs/import/modele', [ImportUtilisateursController::class, 'modele'])->name('utilisateurs.import.modele');
+    Route::post('/utilisateurs/import', [ImportUtilisateursController::class, 'analyser'])->middleware('throttle:20,1')->name('utilisateurs.import.analyser');
+    Route::get('/utilisateurs/import/{jeton}', [ImportUtilisateursController::class, 'show'])->whereUuid('jeton')->name('utilisateurs.import.show');
+    Route::post('/utilisateurs/import/{jeton}', [ImportUtilisateursController::class, 'importer'])->whereUuid('jeton')->middleware('throttle:5,1')->name('utilisateurs.import.importer');
+    Route::get('/utilisateurs/import/{jeton}/rapport', [ImportUtilisateursController::class, 'rapport'])->whereUuid('jeton')->name('utilisateurs.import.rapport');
     Route::patch('/utilisateurs/{utilisateur}', [UtilisateurController::class, 'update'])->name('utilisateurs.update');
     Route::post('/utilisateurs/{utilisateur}/desactiver', [UtilisateurController::class, 'desactiver'])->name('utilisateurs.desactiver');
     Route::post('/utilisateurs/{utilisateur}/reactiver', [UtilisateurController::class, 'reactiver'])->name('utilisateurs.reactiver');
@@ -51,6 +67,13 @@ Route::middleware(['auth', 'compte.actif'])->group(function () {
 
     // Journal d'audit de l'organisation (F-50) : administrateurs (JournalAuditPolicy)
     Route::get('/journal', [JournalAuditController::class, 'index'])->name('journal.index');
+
+    // Centre de notifications (F-40)
+    Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::get('/notifications/recentes', [NotificationController::class, 'recentes'])->name('notifications.recentes');
+    Route::get('/notifications/compteur', [NotificationController::class, 'compteur'])->name('notifications.compteur');
+    Route::post('/notifications/lues', [NotificationController::class, 'toutLire'])->name('notifications.tout-lire');
+    Route::get('/notifications/{notification}', [NotificationController::class, 'ouvrir'])->whereNumber('notification')->name('notifications.ouvrir');
 
     // Assistance (F-41) : chacun ses demandes, l'administrateur toutes celles de l'organisation
     Route::get('/support', [SupportController::class, 'index'])->name('support.index');
@@ -117,6 +140,14 @@ Route::middleware(['auth', 'compte.actif'])->group(function () {
         Route::patch('/catalogue/offres/{offre}', [Admin\CatalogueController::class, 'updateOffre'])->name('catalogue.offres.update');
         Route::get('/webhooks', [Admin\WebhookController::class, 'index'])->name('webhooks.index');
         Route::get('/support', [Admin\SupportController::class, 'index'])->name('support.index');
+        Route::get('/supervision', [Admin\SupervisionController::class, 'index'])->name('supervision.index');
+        Route::get('/annonces', [Admin\AnnonceController::class, 'index'])->name('annonces.index');
+        Route::post('/annonces', [Admin\AnnonceController::class, 'store'])->name('annonces.store');
+        Route::patch('/annonces/{annonce}', [Admin\AnnonceController::class, 'update'])->name('annonces.update');
+        Route::post('/annonces/{annonce}/retirer', [Admin\AnnonceController::class, 'retirer'])->name('annonces.retirer');
+        Route::post('/supervision/outils/{outil}/verifier', [Admin\SupervisionController::class, 'verifier'])->middleware('throttle:20,1')->name('supervision.verifier');
+        Route::post('/supervision/maintenances', [Admin\SupervisionController::class, 'planifier'])->name('supervision.maintenances.store');
+        Route::post('/supervision/maintenances/{maintenance}/annuler', [Admin\SupervisionController::class, 'annuler'])->name('supervision.maintenances.annuler');
         Route::get('/support/{ticket}', [Admin\SupportController::class, 'show'])->whereNumber('ticket')->name('support.show');
         Route::post('/support/{ticket}/messages', [Admin\SupportController::class, 'repondre'])->name('support.repondre');
         Route::patch('/support/{ticket}', [Admin\SupportController::class, 'mettreAJour'])->name('support.update');

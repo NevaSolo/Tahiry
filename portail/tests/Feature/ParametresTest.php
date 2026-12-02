@@ -138,4 +138,42 @@ class ParametresTest extends TestCase
         $this->actingAs($this->hery())->delete("/parametres/agences/{$agence->id}")->assertNotFound();
         $this->assertSame('Siège', $agence->refresh()->nom);
     }
+    public function test_fichier_refuse_par_php_message_compréhensible(): void
+    {
+        // Ce que reçoit Laravel quand le fichier dépasse upload_max_filesize : un envoi en erreur
+        $chemin = tempnam(sys_get_temp_dir(), 'logo');
+        $refuse = new UploadedFile($chemin, 'photo.jpg', 'image/jpeg', UPLOAD_ERR_INI_SIZE, true);
+
+        $this->actingAs($this->hery())->post('/parametres/logo', ['logo' => $refuse])
+            ->assertSessionHasErrors(['logo' => 'Le logo n’a pas pu être envoyé : il dépasse probablement la taille autorisée (1 Mo). Réduisez l’image ou exportez-la en PNG ou WebP.']);
+    }
+
+    public function test_aucun_message_de_validation_n_affiche_sa_cle(): void
+    {
+        $this->assertSame('fr', app()->getLocale());
+
+        foreach (array_keys(require lang_path('fr/validation.php')) as $regle) {
+            if (in_array($regle, ['attributes', 'custom'], true)) {
+                continue;
+            }
+            $this->assertNotSame("validation.{$regle}", __("validation.{$regle}"), "Règle « {$regle} » non traduite");
+        }
+
+        foreach (['uploaded', 'required', 'max.file', 'mimes', 'unique', 'email', 'dimensions'] as $cle) {
+            $this->assertNotSame("validation.{$cle}", __("validation.{$cle}"));
+        }
+    }
+
+    public function test_limite_d_envoi_jamais_superieure_a_celle_du_serveur(): void
+    {
+        $this->assertSame(2048, \App\Support\LimiteEnvoi::enKo('2M'));
+        $this->assertSame(512, \App\Support\LimiteEnvoi::enKo('512K'));
+        $this->assertSame(0, \App\Support\LimiteEnvoi::enKo('0'));
+
+        $serveur = min(\App\Support\LimiteEnvoi::enKo(ini_get('upload_max_filesize')), \App\Support\LimiteEnvoi::enKo(ini_get('post_max_size')));
+        $this->assertLessThanOrEqual($serveur ?: PHP_INT_MAX, \App\Actions\Support\GererTickets::tailleMaxKo());
+        $this->assertSame('1 Mo', \App\Support\Taille::lisible(1024));
+        $this->assertSame('1,5 Mo', \App\Support\Taille::lisible(1536));
+        $this->assertSame('512 Ko', \App\Support\Taille::lisible(512));
+    }
 }

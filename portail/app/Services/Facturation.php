@@ -53,7 +53,7 @@ class Facturation
         $tauxTva = (float) config('tahiry.taux_tva');
         $montantTva = (int) round($montantHt * $tauxTva / 100);
 
-        return DB::transaction(fn () => Facture::create([
+        $facture = DB::transaction(fn () => Facture::create([
             'numero' => $this->prochainNumero((int) $debutMois->year),
             'organisation_id' => $abonnement->organisation_id,
             'abonnement_id' => $abonnement->id,
@@ -81,6 +81,21 @@ class Facturation
             'emise_le' => $debutMois->toDateString(),
             'echeance_le' => $debutMois->copy()->addDays(self::DELAI_PAIEMENT_JOURS)->toDateString(),
         ]));
+
+        $this->prevenir($facture);
+
+        return $facture;
+    }
+
+    /** Cloche des administrateurs et de la facturation de l'organisation (F-40). */
+    private function prevenir(Facture $facture): void
+    {
+        $destinataires = Utilisateur::where('organisation_id', $facture->organisation_id)->where('statut', 'actif')
+            ->whereIn('role_portail', [Utilisateur::ROLE_ADMIN_ORGANISATION, Utilisateur::ROLE_FACTURATION])->get();
+
+        if ($destinataires->isNotEmpty()) {
+            \Illuminate\Support\Facades\Notification::send($destinataires, new \App\Notifications\FactureEmise($facture));
+        }
     }
 
     /** Factures du mois pour tous les abonnements actifs. */

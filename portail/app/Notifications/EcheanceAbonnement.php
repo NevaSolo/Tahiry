@@ -24,7 +24,25 @@ class EcheanceAbonnement extends Notification implements ShouldQueue
 
     public function via(Utilisateur $destinataire): array
     {
-        return ['mail'];
+        return ['mail', 'cloche'];
+    }
+
+    /** La cloche est mise à jour immédiatement ; l'e-mail part par la file d'attente. */
+    public function viaConnections(): array
+    {
+        return ['cloche' => 'sync'];
+    }
+
+    public function toCloche(Utilisateur $destinataire): array
+    {
+        $a = $this->abonnement->loadMissing('offre');
+
+        return [
+            'type' => 'echeance',
+            'titre' => $this->objet(),
+            'texte' => "Offre {$a->offre->nom} : fin le {$a->fin_le->format('d/m/Y')}, outils fermés après le {$a->finAcces()->format('d/m/Y')} sans renouvellement.",
+            'lien' => '/abonnements',
+        ];
     }
 
     public function objet(): string

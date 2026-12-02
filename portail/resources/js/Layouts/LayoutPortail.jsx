@@ -1,5 +1,6 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
+import Cloche from '../Components/Cloche';
 import DialogueConfirmation from '../Components/Confirmation';
 import Icone from '../Components/Icone';
 import IconeOutil from '../Components/IconeOutil';
@@ -18,6 +19,8 @@ function entreesMenu(utilisateur, espace, backOffice) {
             { libelle: 'Demandes', icone: 'abonnement', href: '/admin/demandes', pastille: backOffice?.demandesNouvelles },
             { libelle: 'Support', icone: 'aide', href: '/admin/support', pastille: backOffice?.supportEnAttente },
             { libelle: 'Catalogue', icone: 'parametres', href: '/admin/catalogue' },
+            { libelle: 'Annonces', icone: 'cloche', href: '/admin/annonces' },
+            { libelle: 'Supervision', icone: 'alerte', href: '/admin/supervision' },
             { libelle: 'Webhooks', icone: 'journal', href: '/admin/webhooks' },
             { libelle: 'Retour au portail', icone: 'accueil', href: '/', separe: true },
         ];
@@ -189,9 +192,7 @@ export default function LayoutPortail({ children, recherche, onRecherche, espace
                             donnees={JSON.stringify(props.selecteur.outils)}
                         />
                     )}
-                    <button type="button" className="relative text-secondaire hover:text-encre" aria-label="Notifications" title="Notifications (bientôt)">
-                        <Icone nom="cloche" className="h-5 w-5" />
-                    </button>
+                    <Cloche />
                     <span className="hidden items-center gap-2 text-sm font-semibold text-encre sm:flex">
                         {utilisateur.organisation.logo && <img src={utilisateur.organisation.logo} alt="" className="h-7 max-w-24 object-contain" />}
                         {utilisateur.organisation.nom}

@@ -29,3 +29,34 @@ export function ilYa(dateIso) {
     }
     return "à l'instant";
 }
+
+/** Taille de fichier lisible à partir de kilo-octets : 512 → « 512 Ko », 2048 → « 2 Mo », 1536 → « 1,5 Mo ». */
+export function tailleLisible(ko) {
+    if (ko < 1024) return `${ko} Ko`;
+    const mo = Math.round((ko / 1024) * 10) / 10;
+    return `${String(mo).replace('.', ',')} Mo`;
+}
+
+/** Heure locale « 22h00 ». */
+export function heure(dateIso) {
+    const d = new Date(dateIso);
+    return `${String(d.getHours()).padStart(2, '0')}h${String(d.getMinutes()).padStart(2, '0')}`;
+}
+
+/** Période d'une maintenance : « le 05/12 de 22h00 à 23h00 » ou « du 05/12 22h00 au 06/12 02h00 ». */
+export function periode(debutIso, finIso) {
+    const d = new Date(debutIso);
+    const f = new Date(finIso);
+    const jour = (x) => x.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' });
+    return d.toDateString() === f.toDateString()
+        ? `le ${jour(d)} de ${heure(debutIso)} à ${heure(finIso)}`
+        : `du ${jour(d)} ${heure(debutIso)} au ${jour(f)} ${heure(finIso)}`;
+}
+
+/** Fin d'une période : « jusqu’à 23h00 » si c'est aujourd'hui, sinon « jusqu’au 06/12 à 02h00 ». */
+export function jusqua(finIso) {
+    const f = new Date(finIso);
+    return f.toDateString() === new Date().toDateString()
+        ? `jusqu’à ${heure(finIso)}`
+        : `jusqu’au ${f.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' })} à ${heure(finIso)}`;
+}

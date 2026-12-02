@@ -31,7 +31,25 @@ class Support extends Notification implements ShouldQueue
 
     public function via(Utilisateur $destinataire): array
     {
-        return ['mail'];
+        return ['mail', 'cloche'];
+    }
+
+    /** La cloche est mise à jour immédiatement ; l'e-mail part par la file d'attente. */
+    public function viaConnections(): array
+    {
+        return ['cloche' => 'sync'];
+    }
+
+    public function toCloche(Utilisateur $destinataire): array
+    {
+        $pourEquipe = $this->type !== 'reponse_equipe';
+
+        return [
+            'type' => $pourEquipe ? 'equipe' : 'support',
+            'titre' => $this->objet(),
+            'texte' => Str::limit((string) ($this->message?->corps ?? $this->ticket->messages()->value('corps')), 140),
+            'lien' => $pourEquipe ? "/admin/support/{$this->ticket->id}" : "/support/{$this->ticket->id}",
+        ];
     }
 
     public function objet(): string

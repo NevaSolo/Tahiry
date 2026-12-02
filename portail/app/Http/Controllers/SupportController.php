@@ -32,7 +32,7 @@ class SupportController extends Controller
             'contact' => self::contact(),
             'categories' => TicketSupport::CATEGORIES,
             'outils' => OutilsSouscrits::pour($u->organisation)->map(fn (Outil $o) => ['id' => $o->id, 'nom' => $o->nom])->values(),
-            'contraintesPiece' => ['types' => GererTickets::TYPES_PIECES, 'tailleMaxKo' => GererTickets::TAILLE_MAX_KO],
+            'contraintesPiece' => ['types' => GererTickets::TYPES_PIECES, 'tailleMaxKo' => GererTickets::tailleMaxKo()],
         ]);
     }
 
@@ -62,7 +62,7 @@ class SupportController extends Controller
             'ticket' => self::resume($ticket),
             'messages' => $ticket->messages->map(fn (MessageSupport $m) => self::message($m))->values(),
             'contact' => self::contact(),
-            'contraintesPiece' => ['types' => GererTickets::TYPES_PIECES, 'tailleMaxKo' => GererTickets::TAILLE_MAX_KO],
+            'contraintesPiece' => ['types' => GererTickets::TYPES_PIECES, 'tailleMaxKo' => GererTickets::tailleMaxKo()],
         ]);
     }
 
@@ -158,7 +158,7 @@ class SupportController extends Controller
 
     public static function reglePiece(): array
     {
-        return ['nullable', 'file', 'mimes:'.GererTickets::TYPES_PIECES, 'max:'.GererTickets::TAILLE_MAX_KO];
+        return ['nullable', 'file', 'mimes:'.GererTickets::TYPES_PIECES, 'max:'.GererTickets::tailleMaxKo()];
     }
 
     public static function messages(): array
@@ -171,7 +171,8 @@ class SupportController extends Controller
             'description.min' => 'Décrivez le problème en quelques phrases.',
             'corps.required' => 'Écrivez votre message.',
             'piece.mimes' => 'Pièce jointe : image (PNG, JPEG, WebP) ou PDF.',
-            'piece.max' => 'Pièce jointe trop lourde (5 Mo maximum).',
+            'piece.max' => 'Pièce jointe trop lourde ('.\App\Support\Taille::lisible(GererTickets::tailleMaxKo()).' maximum).',
+            'piece.uploaded' => 'La pièce jointe n’a pas pu être envoyée : elle dépasse probablement la taille autorisée ('.\App\Support\Taille::lisible(GererTickets::tailleMaxKo()).').',
         ];
     }
 

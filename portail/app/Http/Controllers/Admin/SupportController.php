@@ -80,7 +80,7 @@ class SupportController extends Controller
             'messages' => $ticket->messages->map(fn (MessageSupport $m) => SupportClient::message($m))->values(),
             'statuts' => TicketSupport::STATUTS,
             'equipe' => $this->equipe($requete->user()),
-            'contraintesPiece' => ['types' => GererTickets::TYPES_PIECES, 'tailleMaxKo' => GererTickets::TAILLE_MAX_KO],
+            'contraintesPiece' => ['types' => GererTickets::TYPES_PIECES, 'tailleMaxKo' => GererTickets::tailleMaxKo()],
         ]);
     }
 

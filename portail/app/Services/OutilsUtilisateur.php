@@ -2,7 +2,9 @@
 
 namespace App\Services;
 
+use App\Models\EtatOutil;
 use App\Models\Outil;
+use App\Models\PreferenceOutil;
 use App\Models\Utilisateur;
 
 /**
@@ -14,7 +16,8 @@ use App\Models\Utilisateur;
  * - sans_acces   : outil souscrit par l'organisation, mais pas attribué à cet utilisateur ;
  * - non_souscrit : outil absent de l'abonnement (affiché grisé, avec sa fiche commerciale).
  *
- * Un outil « actif » n'est ouvrable que si son statut catalogue le permet (actif ou bêta).
+ * Un outil « actif » n'est ouvrable que si son statut catalogue le permet (actif ou bêta)
+ * et qu'aucune maintenance planifiée n'est en cours (F-14).
  */
 class OutilsUtilisateur
 {
@@ -27,8 +30,11 @@ class OutilsUtilisateur
 
         $outilsSouscrits = $utilisateur->organisation->abonnementEnVigueur?->offre->outils->pluck('id')->all() ?? [];
         $acces = $utilisateur->outils->keyBy('id');
+        $etats = EtatOutil::all()->keyBy('outil_id');
+        $maintenances = app(SanteOutils::class)->maintenancesParOutil();
+        $preferences = PreferenceOutil::where('utilisateur_id', $utilisateur->id)->get()->keyBy('outil_id');
 
-        return Outil::visibles()->get()->map(function (Outil $outil) use ($outilsSouscrits, $acces) {
+        $liste = Outil::visibles()->get()->values()->map(function (Outil $outil, int $rang) use ($outilsSouscrits, $acces, $etats, $maintenances, $preferences) {
             $souscrit = in_array($outil->id, $outilsSouscrits, true);
             $role = $acces->get($outil->id)?->pivot->role;
 
@@ -37,6 +43,10 @@ class OutilsUtilisateur
                 $role === null => 'sans_acces',
                 default => 'actif',
             };
+
+            $maintenance = $maintenances->get($outil->id);
+            $sante = SanteOutils::etatAffiche($outil, $etats->get($outil->id), $maintenance);
+            $preference = $preferences->get($outil->id);
 
             return [
                 'code' => $outil->code,
@@ -49,12 +59,24 @@ class OutilsUtilisateur
                 'statutCatalogue' => $outil->statut,
                 'etat' => $etat,
                 'role' => $etat === 'actif' ? $role : null,
-                'ouvrable' => $etat === 'actif' && in_array($outil->statut, self::STATUTS_OUVRABLES, true),
+                'ouvrable' => $etat === 'actif' && in_array($outil->statut, self::STATUTS_OUVRABLES, true) && ! $maintenance?->estEnCours(),
+                // État technique (F-14) : en_ligne, hors_ligne, maintenance ou inconnu (pas de contrôle de santé)
+                'sante' => $sante,
+                // Maintenance planifiée en cours, ou à venir dans les 72 heures
+                'maintenance' => $maintenance && $maintenance->debut_le->lte(now()->addHours(72)) ? $maintenance->resume() : null,
                 // Ouverture via le portail (journal d'audit), puis redirection vers l'outil
                 'urlOuverture' => route('outils.ouvrir', $outil->code),
                 'url' => $outil->url,
+                // Favori (seulement pour un outil utilisable) et rang d'affichage (F-13)
+                'epingle' => $etat === 'actif' && (bool) $preference?->epingle,
+                '_rang' => [$preference?->position ?? 10000 + $rang],
             ];
-        })->values()->all();
+        });
+
+        // Favoris d'abord, puis l'ordre choisi par l'utilisateur, à défaut celui du catalogue
+        return $liste->sortBy([fn ($a, $b) => $b['epingle'] <=> $a['epingle'], fn ($a, $b) => $a['_rang'] <=> $b['_rang']])
+            ->map(fn ($o) => \Illuminate\Support\Arr::except($o, '_rang'))
+            ->values()->all();
     }
 
     /**
@@ -73,6 +95,8 @@ class OutilsUtilisateur
             'couleur' => $o['couleur'],
             'etat' => $o['etat'],
             'ouvrable' => $o['ouvrable'],
+            'epingle' => $o['epingle'],
+            'sante' => $o['sante'],
             'role' => $o['role'],
             'url' => $o['ouvrable'] ? $o['urlOuverture'] : route('accueil', ['outil' => $o['code']]),
         ])->values()->all();

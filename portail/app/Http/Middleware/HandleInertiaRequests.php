@@ -70,6 +70,10 @@ class HandleInertiaRequests extends Middleware
                 'organisation' => $request->user()->organisation->nom,
                 'outils' => app(\App\Services\OutilsUtilisateur::class)->pourSelecteur($request->user()),
             ] : null,
+            // Cloche : nombre de notifications non lues (F-40)
+            'notificationsNonLues' => fn () => $request->user()
+                ? \App\Models\NotificationUtilisateur::where('utilisateur_id', $request->user()->id)->whereNull('lue_le')->count()
+                : 0,
             // Équipe Tahiry : demandes nouvelles (pastille du menu du back-office)
             'backOffice' => fn () => $request->user()?->estSuperAdmin() ? [
                 'demandesNouvelles' => \App\Models\DemandeDemo::where('statut', 'nouvelle')->count()

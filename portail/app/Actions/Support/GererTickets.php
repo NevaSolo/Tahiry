@@ -24,6 +24,12 @@ class GererTickets
     public const TYPES_PIECES = 'png,jpg,jpeg,webp,pdf';
     public const TAILLE_MAX_KO = 5120;
 
+    /** Limite réellement acceptée : celle de l'application, bornée par celle de PHP. */
+    public static function tailleMaxKo(): int
+    {
+        return \App\Support\LimiteEnvoi::ko(self::TAILLE_MAX_KO);
+    }
+
     public function creer(Utilisateur $auteur, array $donnees, ?UploadedFile $piece): TicketSupport
     {
         $ticket = DB::transaction(function () use ($auteur, $donnees, $piece) {
