@@ -2,6 +2,7 @@ import { useForm } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 import Badge from '../Badge';
 import { ilYa, tailleLisible } from '../../lib/format';
+import { useTraduction } from '../../lib/traduction';
 
 export const STATUTS_SUPPORT = {
     ouvert: ['En attente de réponse', 'info'],
@@ -11,16 +12,18 @@ export const STATUTS_SUPPORT = {
 };
 
 export function StatutSupport({ statut, vueEquipe = false }) {
+    const t = useTraduction();
     const [libelle, type] = STATUTS_SUPPORT[statut] ?? [statut, 'neutre'];
     // Côté équipe, « ouvert » = c'est à nous de répondre
     const texte = vueEquipe ? { ouvert: 'À traiter', attente_client: 'Attente client' }[statut] ?? libelle : libelle;
-    return <Badge type={type}>{texte}</Badge>;
+    return <Badge type={type}>{t(texte)}</Badge>;
 }
 
 const taille = (o) => (o > 1048576 ? `${(o / 1048576).toFixed(1)} Mo` : `${Math.max(1, Math.round(o / 1024))} Ko`);
 
 /** Fil d'échange d'une demande d'assistance. */
 export function Fil({ messages, vueEquipe = false }) {
+    const t = useTraduction();
     return (
         <ol className="space-y-4">
             {messages.map((m) => {
@@ -36,9 +39,9 @@ export function Fil({ messages, vueEquipe = false }) {
                             <header className="flex flex-wrap items-center justify-between gap-2 text-xs">
                                 <span className="font-semibold text-encre">
                                     {m.auteur}
-                                    {m.interne && <span className="ml-2 font-bold text-accent-fonce">Note interne · invisible du client</span>}
+                                    {m.interne && <span className="ml-2 font-bold text-accent-fonce">{t('Note interne · invisible du client')}</span>}
                                 </span>
-                                <time dateTime={m.creeLe} className="text-secondaire" title={new Date(m.creeLe).toLocaleString('fr-FR')}>{ilYa(m.creeLe)}</time>
+                                <time dateTime={m.creeLe} className="text-secondaire" title={new Date(m.creeLe).toLocaleString('fr-FR')}>{ilYa(m.creeLe, t.langue)}</time>
                             </header>
                             <p className="mt-2 text-sm whitespace-pre-line break-words text-texte">{m.corps}</p>
                             {m.piece && (
@@ -62,12 +65,13 @@ export function Fil({ messages, vueEquipe = false }) {
 /** Choix d'une pièce jointe : bouton, ou capture d'écran collée (Ctrl+V) dans le texte. */
 export function ChampPiece({ piece, onChange, erreur, contraintes, id = 'piece' }) {
     const entree = useRef(null);
+    const t = useTraduction();
     const [refus, setRefus] = useState(null);
 
     // Choisie ou collée (Ctrl+V) : une pièce trop lourde est retirée avant l'envoi, avec une explication
     useEffect(() => {
         if (piece && piece.size > contraintes.tailleMaxKo * 1024) {
-            setRefus(`« ${piece.name} » pèse ${taille(piece.size)} : la limite est de ${tailleLisible(contraintes.tailleMaxKo)}. Réduisez la capture ou recadrez-la.`);
+            setRefus(t('« :nom » pèse :taille : la limite est de :limite. Réduisez la capture ou recadrez-la.', { nom: piece.name, taille: taille(piece.size), limite: tailleLisible(contraintes.tailleMaxKo) }));
             onChange(null);
             if (entree.current) entree.current.value = '';
         } else if (piece) {
@@ -82,22 +86,22 @@ export function ChampPiece({ piece, onChange, erreur, contraintes, id = 'piece' 
                 id={id}
                 type="file"
                 className="sr-only"
-                accept={contraintes.types.split(',').map((t) => (t === 'pdf' ? 'application/pdf' : `image/${t === 'jpg' ? 'jpeg' : t}`)).join(',')}
+                accept={contraintes.types.split(',').map((x) => (x === 'pdf' ? 'application/pdf' : `image/${x === 'jpg' ? 'jpeg' : x}`)).join(',')}
                 onChange={(e) => onChange(e.target.files[0] ?? null)}
             />
             {piece ? (
                 <span className="inline-flex items-center gap-2 rounded-champ bg-fond px-3 py-1.5 text-xs text-encre">
                     📎 {piece.name} ({taille(piece.size)})
-                    <button type="button" onClick={() => { onChange(null); entree.current.value = ''; }} className="font-bold text-secondaire hover:text-erreur" aria-label="Retirer la pièce jointe">
+                    <button type="button" onClick={() => { onChange(null); entree.current.value = ''; }} className="font-bold text-secondaire hover:text-erreur" aria-label={t('Retirer la pièce jointe')}>
                         ×
                     </button>
                 </span>
             ) : (
                 <label htmlFor={id} className="cursor-pointer text-xs font-semibold text-primaire hover:underline">
-                    + Joindre une capture d’écran ou un PDF
+                    {t('+ Joindre une capture d’écran ou un PDF')}
                 </label>
             )}
-            <span className="ml-2 text-xs text-secondaire">{piece ? "" : `(ou collez une capture avec Ctrl+V · ${tailleLisible(contraintes.tailleMaxKo)} max.)`}</span>
+            <span className="ml-2 text-xs text-secondaire">{piece ? '' : t('(ou collez une capture avec Ctrl+V · :limite max.)', { limite: tailleLisible(contraintes.tailleMaxKo) })}</span>
             {(refus || erreur) && <p role="alert" className="mt-1 text-xs font-medium text-erreur">{refus || erreur}</p>}
         </div>
     );
@@ -116,6 +120,7 @@ export function imageCollee(evenement) {
 export function FormulaireReponse({ adresse, contraintes, vueEquipe = false, placeholder }) {
     const { data, setData, post, processing, errors, reset, progress } = useForm({ corps: '', piece: null, interne: false });
     const [focus, setFocus] = useState(false);
+    const t = useTraduction();
 
     return (
         <form
@@ -125,7 +130,7 @@ export function FormulaireReponse({ adresse, contraintes, vueEquipe = false, pla
             }}
             className={`rounded-carte border bg-white p-4 ${data.interne ? 'border-dashed border-accent' : focus ? 'border-primaire' : 'border-bordure'}`}
         >
-            <label htmlFor="reponse" className="sr-only">Votre message</label>
+            <label htmlFor="reponse" className="sr-only">{t('Votre message')}</label>
             <textarea
                 id="reponse"
                 rows={4}
@@ -141,7 +146,7 @@ export function FormulaireReponse({ adresse, contraintes, vueEquipe = false, pla
                     }
                 }}
                 maxLength={5000}
-                placeholder={data.interne ? 'Note pour l’équipe (le client ne la verra pas)…' : placeholder}
+                placeholder={data.interne ? t('Note pour l’équipe (le client ne la verra pas)…') : placeholder}
                 className="w-full resize-y border-0 p-0 text-sm text-encre focus:ring-0 focus:outline-none"
             />
             {errors.corps && <p className="text-xs font-medium text-erreur">{errors.corps}</p>}
@@ -151,11 +156,11 @@ export function FormulaireReponse({ adresse, contraintes, vueEquipe = false, pla
                     {vueEquipe && (
                         <label className="flex items-center gap-2 text-xs font-semibold text-accent-fonce">
                             <input type="checkbox" checked={data.interne} onChange={(e) => setData('interne', e.target.checked)} />
-                            Note interne
+                            {t('Note interne')}
                         </label>
                     )}
                     <button type="submit" disabled={processing || !data.corps.trim()} className="rounded-champ bg-primaire px-4 py-2 text-sm font-semibold text-white hover:bg-primaire-fonce disabled:opacity-50">
-                        {processing ? `Envoi…${progress ? ` ${progress.percentage} %` : ''}` : data.interne ? 'Ajouter la note' : 'Envoyer'}
+                        {processing ? `${t('Envoi…')}${progress ? ` ${progress.percentage} %` : ''}` : data.interne ? t('Ajouter la note') : t('Envoyer')}
                     </button>
                 </span>
             </div>

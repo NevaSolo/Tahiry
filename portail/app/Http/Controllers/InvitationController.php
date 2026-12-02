@@ -18,7 +18,7 @@ class InvitationController extends Controller
     {
         $invite = $this->invitations->inviter($requete->user(), $requete->validated());
 
-        return back()->with('succes', "Invitation envoyée à {$invite->email}. Le lien est valable 72 heures.");
+        return back()->with('succes', __('Invitation envoyée à :email. Le lien est valable 72 heures.', ['email' => $invite->email]));
     }
 
     public function renvoyer(Request $requete, Utilisateur $utilisateur): RedirectResponse
@@ -26,7 +26,7 @@ class InvitationController extends Controller
         Gate::authorize('update', $utilisateur);
         $this->invitations->renvoyer($requete->user(), $utilisateur);
 
-        return back()->with('succes', "Invitation renvoyée à {$utilisateur->email}. Le nouveau lien est valable 72 heures.");
+        return back()->with('succes', __('Invitation renvoyée à :email. Le nouveau lien est valable 72 heures.', ['email' => $utilisateur->email]));
     }
 
     public function annuler(Request $requete, Utilisateur $utilisateur): RedirectResponse
@@ -35,6 +35,6 @@ class InvitationController extends Controller
         $email = $utilisateur->email;
         $this->invitations->annuler($requete->user(), $utilisateur);
 
-        return back()->with('succes', "L'invitation de {$email} est annulée.");
+        return back()->with('succes', __("L'invitation de :email est annulée.", ['email' => $email]));
     }
 }

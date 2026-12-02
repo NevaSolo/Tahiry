@@ -1,4 +1,5 @@
 import { libelleRoleOutil } from '../lib/roles';
+import { useTraduction } from '../lib/traduction';
 import IconeOutil from './IconeOutil';
 
 /** Rôle proposé par défaut quand on coche un outil : « agent » s'il existe, sinon le rôle le plus restreint. */
@@ -15,6 +16,7 @@ export function erreurAcces(erreurs) {
  * valeur = { "recouvrement": "agent", … }
  */
 export default function ChoixAcces({ outilsSouscrits, valeur, onChange, erreur, prefixeId = 'acces' }) {
+    const t = useTraduction();
     const basculer = (outil, coche) => {
         const acces = { ...valeur };
         if (coche) acces[outil.code] = roleParDefaut(outil);
@@ -24,11 +26,11 @@ export default function ChoixAcces({ outilsSouscrits, valeur, onChange, erreur, 
 
     return (
         <fieldset>
-            <legend className="text-sm font-bold text-encre">Accès aux outils</legend>
-            <p className="mt-1 text-xs text-secondaire">Seuls les outils inclus dans votre abonnement sont proposés.</p>
+            <legend className="text-sm font-bold text-encre">{t('Accès aux outils')}</legend>
+            <p className="mt-1 text-xs text-secondaire">{t('Seuls les outils inclus dans votre abonnement sont proposés.')}</p>
 
             {outilsSouscrits.length === 0 ? (
-                <p className="mt-3 rounded-carte bg-fond p-3 text-sm text-secondaire">Aucun outil souscrit pour le moment.</p>
+                <p className="mt-3 rounded-carte bg-fond p-3 text-sm text-secondaire">{t('Aucun outil souscrit pour le moment.')}</p>
             ) : (
                 <ul className="mt-3 divide-y divide-bordure rounded-carte border border-bordure">
                     {outilsSouscrits.map((outil) => {
@@ -42,7 +44,7 @@ export default function ChoixAcces({ outilsSouscrits, valeur, onChange, erreur, 
                                     <span className={`truncate text-sm font-medium ${coche ? 'text-encre' : 'text-secondaire'}`}>{outil.nom}</span>
                                 </label>
                                 <select
-                                    aria-label={`Rôle dans ${outil.nom}`}
+                                    aria-label={t('Rôle dans :outil', { outil: outil.nom })}
                                     disabled={!coche}
                                     value={valeur[outil.code] ?? ''}
                                     onChange={(e) => onChange({ ...valeur, [outil.code]: e.target.value })}
@@ -50,7 +52,7 @@ export default function ChoixAcces({ outilsSouscrits, valeur, onChange, erreur, 
                                 >
                                     {!coche && <option value="">—</option>}
                                     {outil.roles.map((r) => (
-                                        <option key={r} value={r}>{libelleRoleOutil(r)}</option>
+                                        <option key={r} value={r}>{libelleRoleOutil(r, t)}</option>
                                     ))}
                                 </select>
                             </li>

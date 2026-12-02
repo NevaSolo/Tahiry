@@ -101,7 +101,7 @@ Les ports 3306, 3307, 8000 et 8080 sont évités car souvent occupés (WAMP, aut
 ## Commandes utiles
 
 ```bash
-# Tests (portail : 303, outil Recouvrement : 33 ; ici : php artisan test --testsuite=Feature)
+# Tests (portail : 322, outil Recouvrement : 38 ; ici : php artisan test --testsuite=Feature)
 cd portail && php artisan test
 cd app-recouvrement && php artisan test
 

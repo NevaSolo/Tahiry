@@ -1,6 +1,7 @@
 import { useForm } from '@inertiajs/react';
 import { useEffect, useRef } from 'react';
 import { formaterAriary } from '../lib/format';
+import { useTraduction } from '../lib/traduction';
 import Icone from './Icone';
 import IconeOutil from './IconeOutil';
 
@@ -21,6 +22,7 @@ export default function ModaleDemandeAbonnement({ typeInitial, outilsNonSouscrit
         message: '',
     });
     const boutonFermer = useRef(null);
+    const t = useTraduction();
 
     useEffect(() => {
         boutonFermer.current?.focus();
@@ -49,24 +51,24 @@ export default function ModaleDemandeAbonnement({ typeInitial, outilsNonSouscrit
             <form onSubmit={envoyer} noValidate className="absolute inset-y-0 right-0 flex w-full max-w-md flex-col bg-white shadow-2xl">
                 <div className="flex items-start justify-between gap-3 border-b border-bordure p-5">
                     <div>
-                        <h2 id="titre-demande" className="text-lg font-bold text-encre">Faire évoluer mon abonnement</h2>
-                        <p className="mt-1 text-sm text-secondaire">Un conseiller Tahiry vous recontacte sous 24 h ouvrées avec une proposition.</p>
+                        <h2 id="titre-demande" className="text-lg font-bold text-encre">{t('Faire évoluer mon abonnement')}</h2>
+                        <p className="mt-1 text-sm text-secondaire">{t('Un conseiller Tahiry vous recontacte sous 24 h ouvrées avec une proposition.')}</p>
                     </div>
-                    <button ref={boutonFermer} type="button" onClick={onFermer} className="text-secondaire hover:text-encre" aria-label="Fermer">
+                    <button ref={boutonFermer} type="button" onClick={onFermer} className="text-secondaire hover:text-encre" aria-label={t('Fermer')}>
                         <Icone nom="fermer" className="h-5 w-5" />
                     </button>
                 </div>
 
                 <div className="flex-1 space-y-6 overflow-y-auto p-5">
                     <fieldset>
-                        <legend className="text-sm font-bold text-encre">Votre demande</legend>
+                        <legend className="text-sm font-bold text-encre">{t('Votre demande')}</legend>
                         <div className="mt-3 space-y-2">
                             {Object.entries(TYPES_DEMANDE).map(([type, { libelle, aide }]) => (
                                 <label key={type} className={carteChoix(data.type === type)}>
                                     <input type="radio" name="type" value={type} checked={data.type === type} onChange={() => choisir('type', type)} className="accent-primaire" />
                                     <span>
-                                        <span className="block text-sm font-semibold text-encre">{libelle}</span>
-                                        <span className="block text-xs text-secondaire">{aide}</span>
+                                        <span className="block text-sm font-semibold text-encre">{t(libelle)}</span>
+                                        <span className="block text-xs text-secondaire">{t(aide)}</span>
                                     </span>
                                 </label>
                             ))}
@@ -76,9 +78,9 @@ export default function ModaleDemandeAbonnement({ typeInitial, outilsNonSouscrit
 
                     {data.type === 'ajout_outil' && (
                         <fieldset>
-                            <legend className="text-sm font-bold text-encre">Outil souhaité</legend>
+                            <legend className="text-sm font-bold text-encre">{t('Outil souhaité')}</legend>
                             {outilsNonSouscrits.length === 0 ? (
-                                <p className="mt-3 rounded-carte bg-fond p-3 text-sm text-secondaire">Tous les outils sont déjà inclus dans votre abonnement.</p>
+                                <p className="mt-3 rounded-carte bg-fond p-3 text-sm text-secondaire">{t('Tous les outils sont déjà inclus dans votre abonnement.')}</p>
                             ) : (
                                 <div className="mt-3 space-y-2">
                                     {outilsNonSouscrits.map((o) => (
@@ -86,7 +88,7 @@ export default function ModaleDemandeAbonnement({ typeInitial, outilsNonSouscrit
                                             <input type="radio" name="outil" value={o.code} checked={data.outil === o.code} onChange={() => choisir('outil', o.code)} className="accent-primaire" />
                                             <IconeOutil code={o.sigle} couleur={o.couleur} taille={28} />
                                             <span className="flex-1 text-sm font-semibold text-encre">{o.nom}</span>
-                                            {o.prixIndicatif && <span className="montant text-xs text-secondaire">dès {formaterAriary(o.prixIndicatif)} / mois</span>}
+                                            {o.prixIndicatif && <span className="montant text-xs text-secondaire">{t('dès :prix / mois', { prix: formaterAriary(o.prixIndicatif) })}</span>}
                                         </label>
                                     ))}
                                 </div>
@@ -97,7 +99,7 @@ export default function ModaleDemandeAbonnement({ typeInitial, outilsNonSouscrit
 
                     {data.type === 'changement_offre' && (
                         <fieldset>
-                            <legend className="text-sm font-bold text-encre">Offre souhaitée</legend>
+                            <legend className="text-sm font-bold text-encre">{t('Offre souhaitée')}</legend>
                             <div className="mt-3 space-y-2">
                                 {offres.filter((o) => !o.actuelle).map((o) => (
                                     <label key={o.code} className={carteChoix(data.offre === o.code)}>
@@ -105,11 +107,11 @@ export default function ModaleDemandeAbonnement({ typeInitial, outilsNonSouscrit
                                         <span className="flex-1">
                                             <span className="flex justify-between gap-2">
                                                 <span className="text-sm font-semibold text-encre">{o.nom}</span>
-                                                <span className="montant text-xs font-semibold text-texte">{formaterAriary(o.prixHt)} HT / mois</span>
+                                                <span className="montant text-xs font-semibold text-texte">{t(':prix / mois HT', { prix: formaterAriary(o.prixHt) })}</span>
                                             </span>
                                             <span className="block text-xs text-secondaire">
                                                 {o.outils.join(', ')}
-                                                {o.utilisateursMax ? ` · jusqu’à ${o.utilisateursMax} utilisateurs` : ''}
+                                                {o.utilisateursMax ? ` · ${t('jusqu’à :n utilisateurs', { n: o.utilisateursMax })}` : ''}
                                             </span>
                                         </span>
                                     </label>
@@ -121,7 +123,7 @@ export default function ModaleDemandeAbonnement({ typeInitial, outilsNonSouscrit
 
                     {data.type === 'utilisateurs_supplementaires' && (
                         <div>
-                            <label htmlFor="nb-utilisateurs" className="block text-sm font-bold text-encre">Nombre d'utilisateurs supplémentaires</label>
+                            <label htmlFor="nb-utilisateurs" className="block text-sm font-bold text-encre">{t("Nombre d'utilisateurs supplémentaires")}</label>
                             <input
                                 id="nb-utilisateurs"
                                 type="number"
@@ -137,7 +139,7 @@ export default function ModaleDemandeAbonnement({ typeInitial, outilsNonSouscrit
 
                     <div>
                         <label htmlFor="message-demande" className="block text-sm font-bold text-encre">
-                            Précisions <span className="font-normal text-secondaire">(facultatif)</span>
+                            {t('Précisions')} <span className="font-normal text-secondaire">{t('(facultatif)')}</span>
                         </label>
                         <textarea
                             id="message-demande"
@@ -145,7 +147,7 @@ export default function ModaleDemandeAbonnement({ typeInitial, outilsNonSouscrit
                             maxLength={1000}
                             value={data.message}
                             onChange={(e) => setData('message', e.target.value)}
-                            placeholder="Ex. : date souhaitée, nombre d'agences concernées…"
+                            placeholder={t("Ex. : date souhaitée, nombre d'agences concernées…")}
                             className="mt-2 w-full rounded-champ border border-bordure px-3 py-2 text-sm text-encre placeholder:text-secondaire focus:border-primaire focus:outline-none"
                         />
                         {errors.message && <p className="mt-1 text-xs font-medium text-erreur">{errors.message}</p>}
@@ -154,10 +156,10 @@ export default function ModaleDemandeAbonnement({ typeInitial, outilsNonSouscrit
 
                 <div className="flex gap-2 border-t border-bordure p-4">
                     <button type="submit" disabled={processing} className="flex-1 rounded-champ bg-primaire px-4 py-2.5 text-sm font-semibold text-white hover:bg-primaire-fonce disabled:opacity-60">
-                        {processing ? 'Envoi…' : 'Envoyer la demande'}
+                        {processing ? t('Envoi…') : t('Envoyer la demande')}
                     </button>
                     <button type="button" onClick={onFermer} className="rounded-champ border border-bordure px-4 py-2.5 text-sm font-semibold text-encre hover:bg-fond">
-                        Annuler
+                        {t('Annuler')}
                     </button>
                 </div>
             </form>

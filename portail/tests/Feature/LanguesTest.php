@@ -84,6 +84,28 @@ class LanguesTest extends TestCase
         $this->assertSame('fr', $this->rado()->fresh()->langue);
     }
 
+    public function test_messages_du_serveur_dans_la_langue_choisie(): void
+    {
+        $rado = $this->rado();
+        $rado->update(['langue' => 'mg']);
+
+        // Message flash
+        $this->actingAs($rado)->from('/notifications')->post('/notifications/lues')
+            ->assertSessionHas('succes', 'Voamarika ho voavaky avokoa ny fampandrenesana rehetra.');
+
+        // Message de validation propre à l'écran, puis règle générique (lang/mg/validation.php, nom du champ traduit)
+        $this->actingAs($rado)->from('/support')->post('/support', ['categorie' => 'connexion', 'outil_id' => 'abc', 'sujet' => '', 'description' => 'Un problème de test.'])
+            ->assertSessionHasErrors([
+                'sujet' => "Fintino amin'ny teny vitsivitsy ny fangatahanao.",
+                'outil_id' => 'Tsy maintsy isa feno ny « fitaovana ».',
+            ]);
+
+        // Une personne en français garde ses messages en français
+        $rado->update(['langue' => 'fr']);
+        $this->actingAs($rado->fresh())->from('/notifications')->post('/notifications/lues')
+            ->assertSessionHas('succes', 'Toutes les notifications sont marquées comme lues.');
+    }
+
     public function test_chaque_texte_passe_a_t_a_sa_traduction(): void
     {
         $dictionnaire = $this->dictionnaire();
@@ -109,6 +131,23 @@ class LanguesTest extends TestCase
             }
         }
 
+        // __('…') côté serveur (messages flash, validation, import, pages d'erreur) : mêmes clés que l'interface
+        $sources = new \AppendIterator;
+        $sources->append(new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(app_path())));
+        $sources->append(new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(resource_path('views'))));
+        foreach ($sources as $fichier) {
+            if ($fichier->getExtension() !== 'php') {
+                continue;
+            }
+            preg_match_all('/\b__\(\s*(?:\'((?:[^\'\\\\]|\\\\.)*)\'|"((?:[^"\\\\$]|\\\\.)*)")/u', file_get_contents($fichier->getPathname()), $m);
+            preg_match_all('/\b__\([^()\'"]*\?\s*\'([^\']*)\'\s*:\s*\'([^\']*)\'/u', file_get_contents($fichier->getPathname()), $ternaires);
+            foreach ([...$m[1], ...$m[2], ...$ternaires[1], ...$ternaires[2]] as $texte) {
+                if ($texte !== '') {
+                    $textes[stripslashes($texte)] = str_replace(base_path().DIRECTORY_SEPARATOR, '', $fichier->getPathname());
+                }
+            }
+        }
+
         $this->assertNotEmpty($textes);
         $manquants = array_diff_key($textes, $dictionnaire);
         $this->assertSame([], $manquants, 'Textes sans traduction malgache dans lang/mg.json : '.implode(' | ', array_map(fn ($t, $f) => "« {$t} » ({$f})", array_keys($manquants), $manquants)));
@@ -118,15 +157,45 @@ class LanguesTest extends TestCase
     {
         $dictionnaire = $this->dictionnaire();
 
-        // Rôles d'outils (libelleRoleOutil) et niveaux d'annonce (BandeauAnnonces) passent par t(variable)
+        // Libellés de rôles et de statuts (lib/roles.js), niveaux d'annonce, résultats d'import : passent par t(variable)
+        $libelles = [];
         $roles = file_get_contents(resource_path('js/lib/roles.js'));
-        preg_match('/LIBELLES_ROLES_OUTILS = \{(.*?)\};/s', $roles, $bloc);
-        preg_match_all("/:\s*'([^']+)'/u", $bloc[1], $libelles);
+        preg_match_all('/export const (?:LIBELLES|DESCRIPTIONS)_[A-Z_]+ = \{(.*?)\};/s', $roles, $blocs);
+        foreach ($blocs[1] as $bloc) {
+            preg_match_all("/:\s*'([^']+)'/u", $bloc, $m);
+            array_push($libelles, ...$m[1]);
+        }
 
         $annonces = file_get_contents(resource_path('js/Components/BandeauAnnonces.jsx'));
         preg_match_all("/libelle: '([^']+)'/u", $annonces, $niveaux);
+        array_push($libelles, ...$niveaux[1]);
 
-        foreach ([...$libelles[1], ...$niveaux[1]] as $libelle) {
+        $import = file_get_contents(resource_path('js/Pages/Utilisateurs/Import.jsx'));
+        preg_match('/const RESULTATS = \{(.*?)\};/s', $import, $bloc);
+        preg_match_all("/\['([^']+)', '[a-z]+'\]/u", $bloc[1].file_get_contents(resource_path('js/Pages/Utilisateurs/Import.jsx')), $resultats);
+        array_push($libelles, ...$resultats[1]);
+
+        // États d'abonnement, de demande, de facture et de support : paires ['Libellé', 'type'] ; types de demande ; moyens de paiement
+        foreach (['Pages/Abonnements/Index.jsx', 'Components/TableauFactures.jsx', 'Components/support/Fil.jsx'] as $fichier) {
+            preg_match_all("/\['([^']+)', '[a-z]+'\]/u", file_get_contents(resource_path("js/{$fichier}")), $paires);
+            array_push($libelles, ...$paires[1]);
+        }
+        $modale = file_get_contents(resource_path('js/Components/ModaleDemandeAbonnement.jsx'));
+        preg_match_all("/(?:libelle|aide): '([^']+)'/u", $modale, $types);
+        array_push($libelles, ...$types[1]);
+        preg_match('/const MOYENS_PAIEMENT = \{(.*?)\};/s', file_get_contents(resource_path('js/Components/TableauFactures.jsx')), $moyens);
+        preg_match_all("/:\s*'([^']+)'/u", $moyens[1], $m);
+        array_push($libelles, ...$m[1]);
+        // Libellés de l'équipe (Fil.jsx) et catégories de support envoyées par le serveur
+        array_push($libelles, 'À traiter', 'Attente client', config('tahiry.support.horaires'), ...array_values(\App\Models\TicketSupport::CATEGORIES));
+
+        // Messages des demandes d'évolution d'abonnement (une phrase par type, passée à __() par variable)
+        $messages = (new \ReflectionClassConstant(\App\Http\Controllers\DemandeAbonnementController::class, 'MESSAGES'))->getValue();
+        array_push($libelles, ...array_merge(...array_values($messages)));
+
+        $this->assertGreaterThan(50, count($libelles));
+
+        foreach ($libelles as $libelle) {
             $this->assertArrayHasKey($libelle, $dictionnaire, "Libellé sans traduction : « {$libelle} »");
         }
     }

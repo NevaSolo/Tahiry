@@ -1,13 +1,15 @@
 import { Link } from '@inertiajs/react';
+import { useTraduction } from '../lib/traduction';
 
 /** Pagination d'une liste Laravel (paginate()->withQueryString()). */
 export default function Pagination({ pagination }) {
+    const t = useTraduction();
     if (pagination.last_page <= 1) return null;
 
     return (
-        <nav className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm" aria-label="Pagination">
+        <nav className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm" aria-label={t('Pagination')}>
             <p className="text-secondaire">
-                {pagination.from}–{pagination.to} sur {pagination.total}
+                {t(':from–:to sur :total', { from: pagination.from, to: pagination.to, total: pagination.total })}
             </p>
             <div className="flex gap-1">
                 {pagination.links.map((lien, i) => {

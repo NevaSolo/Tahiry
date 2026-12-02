@@ -56,7 +56,7 @@ class DoubleAuthentification
     public function retirer(Utilisateur $acteur, Utilisateur $cible, bool $parUnAdministrateur = false): int
     {
         if (! $cible->identifiant_keycloak) {
-            throw ValidationException::withMessages(['double_authentification' => 'Ce compte ne s’est encore jamais connecté.']);
+            throw ValidationException::withMessages(['double_authentification' => __('Ce compte ne s’est encore jamais connecté.')]);
         }
 
         // Pour soi-même avec une double authentification obligatoire, retirer n'a de sens que pour remplacer l'appareil

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useTraduction } from '../lib/traduction';
 import Icone from './Icone';
 
 /**
@@ -22,6 +23,7 @@ export default function DialogueConfirmation() {
     const [demande, setDemande] = useState(null);
     const boutonValider = useRef(null);
     const boutonAnnuler = useRef(null);
+    const t = useTraduction();
 
     useEffect(() => {
         ouvrir = setDemande;
@@ -68,13 +70,13 @@ export default function DialogueConfirmation() {
                         <Icone nom={demande.danger ? 'alerte' : 'aide'} className="h-5 w-5" />
                     </span>
                     <div className="min-w-0">
-                        <h2 id="titre-confirmation" className="text-base font-bold text-encre">{demande.titre}</h2>
-                        {demande.message && <p id="texte-confirmation" className="mt-2 text-sm text-texte">{demande.message}</p>}
+                        <h2 id="titre-confirmation" className="text-base font-bold text-encre">{t(demande.titre)}</h2>
+                        {demande.message && <p id="texte-confirmation" className="mt-2 text-sm text-texte">{t(demande.message)}</p>}
                     </div>
                 </div>
                 <div className="mt-6 flex justify-end gap-2">
                     <button ref={boutonAnnuler} type="button" onClick={() => repondre(false)} className="rounded-champ border border-bordure px-4 py-2.5 text-sm font-semibold text-encre hover:bg-fond">
-                        Annuler
+                        {t('Annuler')}
                     </button>
                     <button
                         ref={boutonValider}
@@ -82,7 +84,7 @@ export default function DialogueConfirmation() {
                         onClick={() => repondre(true)}
                         className={`rounded-champ px-4 py-2.5 text-sm font-semibold text-white ${demande.danger ? 'bg-erreur hover:opacity-90' : 'bg-primaire hover:bg-primaire-fonce'}`}
                     >
-                        {demande.libelle}
+                        {t(demande.libelle)}
                     </button>
                 </div>
             </div>

@@ -30,7 +30,7 @@ class SupportController extends Controller
                 ->through(fn (TicketSupport $t) => self::resume($t)),
             'voitTouteLOrganisation' => $u->estAdminOrganisation(),
             'contact' => self::contact(),
-            'categories' => TicketSupport::CATEGORIES,
+            'categories' => array_map(__(...), TicketSupport::CATEGORIES),
             'outils' => OutilsSouscrits::pour($u->organisation)->map(fn (Outil $o) => ['id' => $o->id, 'nom' => $o->nom])->values(),
             'contraintesPiece' => ['types' => GererTickets::TYPES_PIECES, 'tailleMaxKo' => GererTickets::tailleMaxKo()],
         ]);
@@ -50,7 +50,9 @@ class SupportController extends Controller
         $ticket = $tickets->creer($requete->user(), $donnees, $requete->file('piece'));
 
         return redirect()->route('support.show', $ticket)
-            ->with('succes', "Demande {$ticket->reference()} envoyée. L’équipe Tahiry vous répond ici et par e-mail".($ticket->bloquant ? ', en priorité.' : ', sous 24 h ouvrées.'));
+            ->with('succes', __($ticket->bloquant
+                ? 'Demande :reference envoyée. L’équipe Tahiry vous répond ici et par e-mail, en priorité.'
+                : 'Demande :reference envoyée. L’équipe Tahiry vous répond ici et par e-mail, sous 24 h ouvrées.', ['reference' => $ticket->reference()]));
     }
 
     public function show(Request $requete, TicketSupport $ticket): Response
@@ -74,7 +76,7 @@ class SupportController extends Controller
         $rouverte = $ticket->statut === 'resolu';
         $tickets->repondre($ticket, $requete->user(), $donnees['corps'], $requete->file('piece'));
 
-        return back()->with('succes', $rouverte ? 'Message envoyé : la demande est rouverte.' : 'Message envoyé à l’équipe Tahiry.');
+        return back()->with('succes', $rouverte ? __('Message envoyé : la demande est rouverte.') : __('Message envoyé à l’équipe Tahiry.'));
     }
 
     public function resoudre(Request $requete, TicketSupport $ticket, GererTickets $tickets): RedirectResponse
@@ -82,7 +84,7 @@ class SupportController extends Controller
         $this->autoriser($requete->user(), $ticket);
         $tickets->mettreAJour($ticket, $requete->user(), ['statut' => 'resolu']);
 
-        return back()->with('succes', 'Merci ! La demande est close. Écrivez un nouveau message pour la rouvrir si besoin.');
+        return back()->with('succes', __('Merci ! La demande est close. Écrivez un nouveau message pour la rouvrir si besoin.'));
     }
 
     /** Pièce jointe : seulement pour qui voit la demande, jamais celle d'une note interne côté client. */
@@ -113,7 +115,7 @@ class SupportController extends Controller
             'reference' => $t->reference(),
             'sujet' => $t->sujet,
             'categorie' => $t->categorie,
-            'libelleCategorie' => TicketSupport::CATEGORIES[$t->categorie] ?? $t->categorie,
+            'libelleCategorie' => isset(TicketSupport::CATEGORIES[$t->categorie]) ? __(TicketSupport::CATEGORIES[$t->categorie]) : $t->categorie,
             'outil' => $t->outil?->nom,
             'bloquant' => $t->bloquant,
             'statut' => $t->statut,
@@ -131,7 +133,7 @@ class SupportController extends Controller
             'corps' => $m->corps,
             'deLEquipe' => $m->de_l_equipe,
             'interne' => $m->interne,
-            'auteur' => $m->de_l_equipe ? ($m->auteur ? "{$m->auteur->prenom} · équipe Tahiry" : 'Équipe Tahiry') : ($m->auteur?->nom_complet ?? 'Utilisateur supprimé'),
+            'auteur' => $m->de_l_equipe ? ($m->auteur ? __(':prenom · équipe Tahiry', ['prenom' => $m->auteur->prenom]) : __('Équipe Tahiry')) : ($m->auteur?->nom_complet ?? __('Utilisateur supprimé')),
             'creeLe' => $m->cree_le?->toIso8601String(),
             'piece' => $m->nom_piece ? [
                 'nom' => $m->nom_piece,
@@ -151,7 +153,7 @@ class SupportController extends Controller
             'lienWhatsapp' => $whatsapp ? "https://wa.me/{$whatsapp}?text=".rawurlencode('Bonjour, j’ai besoin d’aide sur Tahiry.') : null,
             'telephone' => config('tahiry.support.telephone'),
             'email' => config('tahiry.support.email'),
-            'horaires' => config('tahiry.support.horaires'),
+            'horaires' => __(config('tahiry.support.horaires')),
             'fictif' => (bool) config('tahiry.editeur.fictif'),
         ];
     }
@@ -164,15 +166,15 @@ class SupportController extends Controller
     public static function messages(): array
     {
         return [
-            'categorie.required' => 'Choisissez le type de demande.',
-            'sujet.required' => 'Résumez votre demande en quelques mots.',
-            'sujet.min' => 'Sujet trop court.',
-            'description.required' => 'Décrivez le problème : ce que vous faisiez, ce qui s’est passé.',
-            'description.min' => 'Décrivez le problème en quelques phrases.',
-            'corps.required' => 'Écrivez votre message.',
-            'piece.mimes' => 'Pièce jointe : image (PNG, JPEG, WebP) ou PDF.',
-            'piece.max' => 'Pièce jointe trop lourde ('.\App\Support\Taille::lisible(GererTickets::tailleMaxKo()).' maximum).',
-            'piece.uploaded' => 'La pièce jointe n’a pas pu être envoyée : elle dépasse probablement la taille autorisée ('.\App\Support\Taille::lisible(GererTickets::tailleMaxKo()).').',
+            'categorie.required' => __('Choisissez le type de demande.'),
+            'sujet.required' => __('Résumez votre demande en quelques mots.'),
+            'sujet.min' => __('Sujet trop court.'),
+            'description.required' => __('Décrivez le problème : ce que vous faisiez, ce qui s’est passé.'),
+            'description.min' => __('Décrivez le problème en quelques phrases.'),
+            'corps.required' => __('Écrivez votre message.'),
+            'piece.mimes' => __('Pièce jointe : image (PNG, JPEG, WebP) ou PDF.'),
+            'piece.max' => __('Pièce jointe trop lourde (:taille maximum).', ['taille' => \App\Support\Taille::lisible(GererTickets::tailleMaxKo())]),
+            'piece.uploaded' => __('La pièce jointe n’a pas pu être envoyée : elle dépasse probablement la taille autorisée (:taille).', ['taille' => \App\Support\Taille::lisible(GererTickets::tailleMaxKo())]),
         ];
     }
 

@@ -66,6 +66,6 @@ class NotificationController extends Controller
 
         return $requete->expectsJson() && ! $requete->header('X-Inertia')
             ? response()->json(['nonLues' => 0])
-            : back()->with('succes', 'Toutes les notifications sont marquées comme lues.');
+            : back()->with('succes', __('Toutes les notifications sont marquées comme lues.'));
     }
 }

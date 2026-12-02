@@ -23,7 +23,7 @@ class PreferencesOutilsController extends Controller
         $preference->epingle = ! $preference->epingle;
         $preference->save();
 
-        return back()->with('succes', $preference->epingle ? "« {$outil->nom} » ajouté à vos favoris." : "« {$outil->nom} » retiré de vos favoris.");
+        return back()->with('succes', __($preference->epingle ? '« :outil » ajouté à vos favoris.' : '« :outil » retiré de vos favoris.', ['outil' => $outil->nom]));
     }
 
     /** Enregistre l'ordre choisi (liste complète des codes, dans l'ordre affiché). */
@@ -53,6 +53,6 @@ class PreferencesOutilsController extends Controller
     {
         PreferenceOutil::where('utilisateur_id', $requete->user()->id)->update(['position' => null]);
 
-        return back()->with('succes', 'Ordre par défaut rétabli.');
+        return back()->with('succes', __('Ordre par défaut rétabli.'));
     }
 }

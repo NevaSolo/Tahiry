@@ -1,10 +1,12 @@
-import { DESCRIPTIONS_ROLES_PORTAIL, LIBELLES_ROLES_PORTAIL } from '../lib/roles';
+import { descriptionRolePortail, libelleRolePortail } from '../lib/roles';
+import { useTraduction } from '../lib/traduction';
 
 /** Choix du rôle dans le portail (Administrateur, Facturation, Utilisateur), avec explication. */
 export default function ChoixRolePortail({ roles, valeur, onChange, erreur }) {
+    const t = useTraduction();
     return (
         <fieldset>
-            <legend className="text-sm font-bold text-encre">Rôle dans le portail</legend>
+            <legend className="text-sm font-bold text-encre">{t('Rôle dans le portail')}</legend>
             <div className="mt-3 space-y-2">
                 {roles.map((role) => (
                     <label
@@ -15,8 +17,8 @@ export default function ChoixRolePortail({ roles, valeur, onChange, erreur }) {
                     >
                         <input type="radio" name="role_portail" value={role} checked={valeur === role} onChange={() => onChange(role)} className="mt-0.5 accent-primaire" />
                         <span>
-                            <span className="block text-sm font-semibold text-encre">{LIBELLES_ROLES_PORTAIL[role]}</span>
-                            <span className="block text-xs text-secondaire">{DESCRIPTIONS_ROLES_PORTAIL[role]}</span>
+                            <span className="block text-sm font-semibold text-encre">{libelleRolePortail(role, t)}</span>
+                            <span className="block text-xs text-secondaire">{descriptionRolePortail(role, t)}</span>
                         </span>
                     </label>
                 ))}

@@ -58,11 +58,11 @@ class LanceurController extends Controller
             $maintenance = \App\Models\Maintenance::where('outil_id', $outil->id)->whereNull('annulee_le')
                 ->where('debut_le', '<=', now())->where('fin_le', '>', now())->first();
             if ($maintenance) {
-                return redirect()->route('accueil')->with('erreur', "« {$outil->nom} » est en maintenance jusqu’au {$maintenance->fin_le->format('d/m/Y à H\hi')}. {$maintenance->message}");
+                return redirect()->route('accueil')->with('erreur', trim(__('« :outil » est en maintenance jusqu’au :date.', ['outil' => $outil->nom, 'date' => $maintenance->fin_le->format('d/m/Y à H\hi')]).' '.$maintenance->message));
             }
 
             return redirect()->route('accueil')
-                ->with('erreur', "Vous n'avez pas accès à l'outil « {$outil->nom} ».");
+                ->with('erreur', __("Vous n'avez pas accès à l'outil « :outil ».", ['outil' => $outil->nom]));
         }
 
         JournalAudit::consigner('ouverture_outil', $utilisateur, $outil);
@@ -93,7 +93,7 @@ class LanceurController extends Controller
             ->exists();
 
         if ($dejaEnCours) {
-            return back()->with('succes', "Une demande de démonstration pour « {$outil->nom} » est déjà en cours. Un conseiller vous recontacte.");
+            return back()->with('succes', __('Une demande de démonstration pour « :outil » est déjà en cours. Un conseiller vous recontacte.', ['outil' => $outil->nom]));
         }
 
         $demande = DemandeDemo::create([
@@ -106,7 +106,7 @@ class LanceurController extends Controller
         JournalAudit::consigner('demande_demo', $utilisateur, $demande, apres: ['outil' => $outil->code]);
         SuiviDemandes::signaler($demande);
 
-        return back()->with('succes', "Merci ! Un conseiller Tahiry vous recontacte sous 24 h ouvrées pour une démonstration de « {$outil->nom} ».");
+        return back()->with('succes', __('Merci ! Un conseiller Tahiry vous recontacte sous 24 h ouvrées pour une démonstration de « :outil ».', ['outil' => $outil->nom]));
     }
 
     /** Dernier abonnement terminé (délai de grâce compris), s'il n'y a plus d'abonnement en vigueur. */

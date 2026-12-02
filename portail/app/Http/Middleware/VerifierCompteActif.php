@@ -23,7 +23,7 @@ class VerifierCompteActif
             $requete->session()->regenerateToken();
 
             return redirect()->route('connexion.refusee')
-                ->with('erreur', 'Votre accès a été désactivé. Contactez l\'administrateur de votre organisation.');
+                ->with('erreur', __("Votre accès a été désactivé. Contactez l'administrateur de votre organisation."));
         }
 
         return $suite($requete);

@@ -20,15 +20,15 @@ class ChangerStatutUtilisateur
     public function desactiver(Utilisateur $acteur, Utilisateur $cible): void
     {
         if ($acteur->is($cible)) {
-            throw ValidationException::withMessages(['statut' => 'Vous ne pouvez pas désactiver votre propre compte.']);
+            throw ValidationException::withMessages(['statut' => __('Vous ne pouvez pas désactiver votre propre compte.')]);
         }
 
         if ($cible->statut === 'invite') {
-            throw ValidationException::withMessages(['statut' => "Ce compte n'a pas encore accepté son invitation : annulez plutôt l'invitation."]);
+            throw ValidationException::withMessages(['statut' => __("Ce compte n'a pas encore accepté son invitation : annulez plutôt l'invitation.")]);
         }
 
         if ($cible->role_portail === Utilisateur::ROLE_ADMIN_ORGANISATION && $this->autresAdministrateursActifs($cible) === 0) {
-            throw ValidationException::withMessages(['statut' => "L'organisation doit garder au moins un administrateur actif."]);
+            throw ValidationException::withMessages(['statut' => __("L'organisation doit garder au moins un administrateur actif.")]);
         }
 
         if ($cible->statut === 'desactive') {
@@ -52,7 +52,7 @@ class ChangerStatutUtilisateur
         }
 
         if ($cible->statut === 'invite') {
-            throw ValidationException::withMessages(['statut' => "Ce compte n'a pas encore accepté son invitation : renvoyez-la si besoin."]);
+            throw ValidationException::withMessages(['statut' => __("Ce compte n'a pas encore accepté son invitation : renvoyez-la si besoin.")]);
         }
 
         $limite = $cible->organisation->abonnementEnVigueur?->limiteUtilisateurs();
@@ -60,7 +60,7 @@ class ChangerStatutUtilisateur
 
         if ($limite !== null && $actifs >= $limite) {
             throw ValidationException::withMessages([
-                'statut' => "Votre abonnement est limité à {$limite} utilisateurs actifs. Désactivez un compte ou augmentez votre offre.",
+                'statut' => __('Votre abonnement est limité à :limite utilisateurs actifs. Désactivez un compte ou augmentez votre offre.', ['limite' => $limite]),
             ]);
         }
 

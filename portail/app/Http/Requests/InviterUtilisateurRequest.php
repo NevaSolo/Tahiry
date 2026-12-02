@@ -52,13 +52,13 @@ class InviterUtilisateurRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'prenom.required' => 'Indiquez le prénom.',
-            'nom.required' => 'Indiquez le nom.',
-            'email.required' => "Indiquez l'adresse e-mail.",
-            'email.email' => "Cette adresse e-mail n'est pas valide.",
-            'agence_id.exists' => 'Cette agence n\'appartient pas à votre organisation.',
-            'role_portail.in' => 'Ce rôle ne peut pas être attribué.',
-            'acces.*.required' => 'Choisissez un rôle pour chaque outil coché.',
+            'prenom.required' => __('Indiquez le prénom.'),
+            'nom.required' => __('Indiquez le nom.'),
+            'email.required' => __("Indiquez l'adresse e-mail."),
+            'email.email' => __("Cette adresse e-mail n'est pas valide."),
+            'agence_id.exists' => __("Cette agence n'appartient pas à votre organisation."),
+            'role_portail.in' => __('Ce rôle ne peut pas être attribué.'),
+            'acces.*.required' => __('Choisissez un rôle pour chaque outil coché.'),
         ];
     }
 }

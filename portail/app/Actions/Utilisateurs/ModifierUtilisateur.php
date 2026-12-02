@@ -65,7 +65,7 @@ class ModifierUtilisateur
     private function verifierRolePortail(Utilisateur $acteur, Utilisateur $cible, string $rolePortail): void
     {
         if (! in_array($rolePortail, self::ROLES_ATTRIBUABLES, true)) {
-            throw ValidationException::withMessages(['role_portail' => 'Ce rôle ne peut pas être attribué.']);
+            throw ValidationException::withMessages(['role_portail' => __('Ce rôle ne peut pas être attribué.')]);
         }
 
         $retireAdmin = $cible->role_portail === Utilisateur::ROLE_ADMIN_ORGANISATION
@@ -73,13 +73,13 @@ class ModifierUtilisateur
 
         if ($retireAdmin && $acteur->is($cible)) {
             throw ValidationException::withMessages([
-                'role_portail' => "Vous ne pouvez pas retirer votre propre rôle d'administrateur. Demandez à un autre administrateur.",
+                'role_portail' => __("Vous ne pouvez pas retirer votre propre rôle d'administrateur. Demandez à un autre administrateur."),
             ]);
         }
 
         if ($retireAdmin && $this->autresAdministrateursActifs($cible) === 0) {
             throw ValidationException::withMessages([
-                'role_portail' => "L'organisation doit garder au moins un administrateur actif.",
+                'role_portail' => __("L'organisation doit garder au moins un administrateur actif."),
             ]);
         }
     }

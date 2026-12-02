@@ -93,7 +93,7 @@ class UtilisateurController extends Controller
     {
         $modifier->executer($requete->user(), $utilisateur, $requete->validated('role_portail'), $requete->validated('acces'));
 
-        return back()->with('succes', "Les accès de {$utilisateur->nom_complet} ont été mis à jour.");
+        return back()->with('succes', __('Les accès de :nom ont été mis à jour.', ['nom' => $utilisateur->nom_complet]));
     }
 
     public function desactiver(Request $requete, Utilisateur $utilisateur, ChangerStatutUtilisateur $statut): RedirectResponse
@@ -101,7 +101,7 @@ class UtilisateurController extends Controller
         Gate::authorize('update', $utilisateur);
         $statut->desactiver($requete->user(), $utilisateur);
 
-        return back()->with('succes', "Le compte de {$utilisateur->nom_complet} est désactivé. Il n'a plus accès au portail ni aux outils.");
+        return back()->with('succes', __("Le compte de :nom est désactivé. Il n'a plus accès au portail ni aux outils.", ['nom' => $utilisateur->nom_complet]));
     }
 
     public function reactiver(Request $requete, Utilisateur $utilisateur, ChangerStatutUtilisateur $statut): RedirectResponse
@@ -109,6 +109,6 @@ class UtilisateurController extends Controller
         Gate::authorize('update', $utilisateur);
         $statut->reactiver($requete->user(), $utilisateur);
 
-        return back()->with('succes', "Le compte de {$utilisateur->nom_complet} est réactivé.");
+        return back()->with('succes', __('Le compte de :nom est réactivé.', ['nom' => $utilisateur->nom_complet]));
     }
 }

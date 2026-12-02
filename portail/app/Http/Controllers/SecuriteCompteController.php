@@ -73,12 +73,12 @@ class SecuriteCompteController extends Controller
         $utilisateur = $requete->user();
 
         if ($this->deuxFacteurs->estObligatoire($utilisateur)) {
-            return back()->with('erreur', 'La double authentification est obligatoire pour votre rôle : vous pouvez seulement remplacer votre appareil.');
+            return back()->with('erreur', __('La double authentification est obligatoire pour votre rôle : vous pouvez seulement remplacer votre appareil.'));
         }
 
         $this->deuxFacteurs->retirer($utilisateur, $utilisateur);
 
-        return back()->with('succes', 'La double authentification est retirée de votre compte.');
+        return back()->with('succes', __('La double authentification est retirée de votre compte.'));
     }
 
     /** État de la double authentification d'un utilisateur de l'organisation (panneau « Modifier l'utilisateur »). */
@@ -102,9 +102,12 @@ class SecuriteCompteController extends Controller
 
         $nombre = $this->deuxFacteurs->retirer($requete->user(), $utilisateur, parUnAdministrateur: true);
 
-        return back()->with('succes', $nombre === 0
-            ? "{$utilisateur->nom_complet} n'avait pas de double authentification configurée."
-            : "Double authentification de {$utilisateur->nom_complet} réinitialisée."
-                .($this->deuxFacteurs->estObligatoire($utilisateur) ? ' Une nouvelle configuration lui sera demandée à sa prochaine connexion.' : ''));
+        $parametres = ['nom' => $utilisateur->nom_complet];
+
+        return back()->with('succes', match (true) {
+            $nombre === 0 => __(":nom n'avait pas de double authentification configurée.", $parametres),
+            $this->deuxFacteurs->estObligatoire($utilisateur) => __('Double authentification de :nom réinitialisée. Une nouvelle configuration lui sera demandée à sa prochaine connexion.', $parametres),
+            default => __('Double authentification de :nom réinitialisée.', $parametres),
+        });
     }
 }

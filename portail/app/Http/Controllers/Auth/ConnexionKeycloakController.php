@@ -46,7 +46,7 @@ class ConnexionKeycloakController extends Controller
             Log::warning('Retour Keycloak en erreur', $requete->only('error', 'error_description'));
 
             return redirect()->route('connexion.refusee')
-                ->with('erreur', 'La connexion a été interrompue. Veuillez réessayer.');
+                ->with('erreur', __('La connexion a été interrompue. Veuillez réessayer.'));
         }
 
         try {
@@ -58,7 +58,7 @@ class ConnexionKeycloakController extends Controller
             report($e);
 
             return redirect()->route('connexion.refusee')
-                ->with('erreur', 'Le service de connexion ne répond pas correctement. Réessayez dans quelques instants.');
+                ->with('erreur', __('Le service de connexion ne répond pas correctement. Réessayez dans quelques instants.'));
         }
 
         $jetons = $identite->accessTokenResponseBody ?? [];

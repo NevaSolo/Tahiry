@@ -60,7 +60,7 @@ class JournalAuditController extends Controller
         $nombre = (clone $requeteJournal)->count();
 
         if ($nombre > self::LIMITE_EXPORT) {
-            return back()->with('erreur', "L'export est limité à ".number_format(self::LIMITE_EXPORT, 0, ',', ' ')." lignes ({$nombre} trouvées) : affinez les filtres (période, personne, action).");
+            return back()->with('erreur', __("L'export est limité à :limite lignes (:nombre trouvées) : affinez les filtres (période, personne, action).", ['limite' => number_format(self::LIMITE_EXPORT, 0, ',', ' '), 'nombre' => $nombre]));
         }
 
         // Contenu figé au moment de la demande : l'export contient exactement les $nombre lignes annoncées,
@@ -98,7 +98,7 @@ class JournalAuditController extends Controller
             'du' => ['nullable', 'date_format:Y-m-d'],
             'au' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:du'],
         ], [
-            'au.after_or_equal' => 'La date de fin doit être postérieure à la date de début.',
+            'au.after_or_equal' => __('La date de fin doit être postérieure à la date de début.'),
         ]);
 
         return [

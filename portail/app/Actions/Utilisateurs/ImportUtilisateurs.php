@@ -53,7 +53,7 @@ class ImportUtilisateurs
         $lignesBrutes = array_values(array_filter($lignesBrutes, fn ($l) => trim($l, " \t;,") !== ''));
 
         if (count($lignesBrutes) < 2) {
-            return ['lignes' => [], 'erreurGlobale' => 'Le fichier est vide ou ne contient que la ligne d’en-tête.'];
+            return ['lignes' => [], 'erreurGlobale' => __('Le fichier est vide ou ne contient que la ligne d’en-tête.')];
         }
 
         $separateur = $this->separateur($lignesBrutes[0]);
@@ -61,12 +61,11 @@ class ImportUtilisateurs
         $manquantes = array_diff(['prenom', 'nom', 'email'], $colonnes);
 
         if ($manquantes) {
-            return ['lignes' => [], 'erreurGlobale' => 'Colonne(s) obligatoire(s) absente(s) : '.implode(', ', $manquantes)
-                .'. Partez du modèle à télécharger (première ligne : prenom;nom;email;telephone;agence;role;outils).'];
+            return ['lignes' => [], 'erreurGlobale' => __('Colonne(s) obligatoire(s) absente(s) : :colonnes. Partez du modèle à télécharger (première ligne : prenom;nom;email;telephone;agence;role;outils).', ['colonnes' => implode(', ', $manquantes)])];
         }
 
         if (count($lignesBrutes) - 1 > self::LIGNES_MAX) {
-            return ['lignes' => [], 'erreurGlobale' => 'Le fichier compte '.(count($lignesBrutes) - 1).' lignes : '.self::LIGNES_MAX.' au maximum par import. Découpez-le en plusieurs fichiers.'];
+            return ['lignes' => [], 'erreurGlobale' => __('Le fichier compte :n lignes : :max au maximum par import. Découpez-le en plusieurs fichiers.', ['n' => count($lignesBrutes) - 1, 'max' => self::LIGNES_MAX])];
         }
 
         $agences = $organisation->agences()->get(['id', 'nom']);
@@ -86,20 +85,20 @@ class ImportUtilisateurs
             $telephone = in_array('telephone', $colonnes, true) ? $champ('telephone') : '';
 
             if ($prenom === '' || mb_strlen($prenom) > 100) {
-                $erreurs[] = 'Prénom manquant ou trop long.';
+                $erreurs[] = __('Prénom manquant ou trop long.');
             }
             if ($nom === '' || mb_strlen($nom) > 100) {
-                $erreurs[] = 'Nom manquant ou trop long.';
+                $erreurs[] = __('Nom manquant ou trop long.');
             }
             if (! filter_var($email, FILTER_VALIDATE_EMAIL)) {
-                $erreurs[] = $email === '' ? 'Adresse e-mail manquante.' : "Adresse e-mail invalide : {$email}.";
+                $erreurs[] = $email === '' ? __('Adresse e-mail manquante.') : __('Adresse e-mail invalide : :email.', ['email' => $email]);
             } elseif (isset($vus[$email])) {
-                $erreurs[] = "Adresse en double dans le fichier (déjà ligne {$vus[$email]}).";
+                $erreurs[] = __('Adresse en double dans le fichier (déjà ligne :ligne).', ['ligne' => $vus[$email]]);
             } elseif (isset($emailsExistants[$email])) {
-                $erreurs[] = 'Cette adresse e-mail est déjà utilisée par un compte Tahiry.';
+                $erreurs[] = __('Cette adresse e-mail est déjà utilisée par un compte Tahiry.');
             }
             if (mb_strlen($telephone) > 30) {
-                $erreurs[] = 'Téléphone trop long.';
+                $erreurs[] = __('Téléphone trop long.');
             }
             $numero = $i + 2; // numéro de ligne dans le fichier (l'en-tête est la ligne 1)
             if ($email !== '') {
@@ -110,14 +109,16 @@ class ImportUtilisateurs
             $agenceSaisie = in_array('agence', $colonnes, true) ? $champ('agence') : '';
             $agence = $agenceSaisie === '' ? null : $agences->first(fn ($a) => $this->cle($a->nom) === $this->cle($agenceSaisie));
             if ($agenceSaisie !== '' && ! $agence) {
-                $erreurs[] = "Agence inconnue : « {$agenceSaisie} »".($agences->isNotEmpty() ? ' (agences : '.$agences->pluck('nom')->join(', ').').' : ' (aucune agence créée dans Paramètres).');
+                $erreurs[] = $agences->isNotEmpty()
+                    ? __('Agence inconnue : « :agence » (agences : :agences).', ['agence' => $agenceSaisie, 'agences' => $agences->pluck('nom')->join(', ')])
+                    : __('Agence inconnue : « :agence » (aucune agence créée dans Paramètres).', ['agence' => $agenceSaisie]);
             }
 
             // Rôle portail
             $roleSaisi = in_array('role', $colonnes, true) ? $champ('role') : '';
             $role = self::ROLES[$this->cle($roleSaisi)] ?? null;
             if (! $role) {
-                $erreurs[] = "Rôle inconnu : « {$roleSaisi} » (utilisateur, administrateur ou facturation).";
+                $erreurs[] = __('Rôle inconnu : « :role » (utilisateur, administrateur ou facturation).', ['role' => $roleSaisi]);
             }
 
             // Accès aux outils : « code:rôle » séparés par « | »
@@ -128,9 +129,9 @@ class ImportUtilisateurs
                 $outil = $outils->first(fn (Outil $o) => $this->cle($o->code) === $this->cle($codeOutil) || $this->cle($o->nom) === $this->cle($codeOutil));
                 $roleNormalise = Str::of($roleOutil)->ascii()->lower()->replace([' ', '-'], '_')->toString();
                 if (! $outil) {
-                    $erreurs[] = "Outil « {$codeOutil} » non inclus dans votre abonnement.";
+                    $erreurs[] = __('Outil « :outil » non inclus dans votre abonnement.', ['outil' => $codeOutil]);
                 } elseif (! in_array($roleNormalise, $outil->roles_json ?? [], true)) {
-                    $erreurs[] = "Rôle « {$roleOutil} » inconnu dans {$outil->nom} (".implode(', ', $outil->roles_json ?? []).').';
+                    $erreurs[] = __('Rôle « :role » inconnu dans :outil (:roles).', ['role' => $roleOutil, 'outil' => $outil->nom, 'roles' => implode(', ', $outil->roles_json ?? [])]);
                 } else {
                     $acces[$outil->code] = $roleNormalise;
                 }
@@ -156,7 +157,7 @@ class ImportUtilisateurs
             $rang = 0;
             foreach ($lignes as &$ligne) {
                 if (! $ligne['erreurs'] && ++$rang > $places) {
-                    $ligne['erreurs'][] = "Limite de l’abonnement atteinte ({$places} place(s) restante(s)).";
+                    $ligne['erreurs'][] = __('Limite de l’abonnement atteinte (:places place(s) restante(s)).', ['places' => $places]);
                 }
             }
             unset($ligne);
@@ -187,12 +188,12 @@ class ImportUtilisateurs
                     'prenom' => $ligne['prenom'], 'nom' => $ligne['nom'], 'email' => $ligne['email'], 'telephone' => $ligne['telephone'],
                     'agence_id' => $ligne['agence_id'], 'role_portail' => $ligne['role_portail'], 'acces' => $ligne['acces'],
                 ]);
-                $resultats[] = $ligne + ['resultat' => 'invite', 'detail' => 'Invitation envoyée.'];
+                $resultats[] = $ligne + ['resultat' => 'invite', 'detail' => __('Invitation envoyée.')];
             } catch (ValidationException $e) {
                 $resultats[] = $ligne + ['resultat' => 'erreur', 'detail' => collect($e->errors())->flatten()->first()];
             } catch (Throwable $e) {
                 report($e);
-                $resultats[] = $ligne + ['resultat' => 'erreur', 'detail' => 'Erreur technique : réessayez pour cette ligne.'];
+                $resultats[] = $ligne + ['resultat' => 'erreur', 'detail' => __('Erreur technique : réessayez pour cette ligne.')];
             }
         }
 

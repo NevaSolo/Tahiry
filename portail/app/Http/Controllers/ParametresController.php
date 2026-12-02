@@ -73,11 +73,11 @@ class ParametresController extends Controller
             'email' => ['nullable', 'email:rfc', 'max:255'],
             'fuseau_horaire' => ['required', Rule::in(array_keys(self::FUSEAUX))],
         ], [
-            'nom.required' => 'Indiquez la raison sociale.',
-            'nif.regex' => 'Le NIF ne contient que des chiffres.',
-            'stat.regex' => 'Le numéro STAT ne contient que des chiffres.',
-            'telephone.regex' => 'Numéro invalide (ex. +261 34 00 000 00).',
-            'email.email' => 'Adresse e-mail invalide.',
+            'nom.required' => __('Indiquez la raison sociale.'),
+            'nif.regex' => __('Le NIF ne contient que des chiffres.'),
+            'stat.regex' => __('Le numéro STAT ne contient que des chiffres.'),
+            'telephone.regex' => __('Numéro invalide (ex. +261 34 00 000 00).'),
+            'email.email' => __('Adresse e-mail invalide.'),
         ]);
 
         $avant = $organisation->only(array_keys($donnees));
@@ -89,7 +89,7 @@ class ParametresController extends Controller
                 array_intersect_key($avant, array_flip($modifies)), array_intersect_key($organisation->only($modifies), array_flip($modifies)));
         }
 
-        return back()->with('succes', 'Profil de l’organisation enregistré. Les prochaines factures reprendront ces informations.');
+        return back()->with('succes', __('Profil de l’organisation enregistré. Les prochaines factures reprendront ces informations.'));
     }
 
     public function logo(Request $requete): RedirectResponse
@@ -99,10 +99,10 @@ class ParametresController extends Controller
             // SVG exclu : il peut contenir du script
             'logo' => ['required', 'file', 'mimes:png,jpg,jpeg,webp', 'max:'.self::tailleLogoKo(), 'dimensions:min_width=64,min_height=64,max_width=2000,max_height=2000'],
         ], [
-            'logo.mimes' => 'Format accepté : PNG, JPEG ou WebP.',
-            'logo.max' => 'Le logo ne doit pas dépasser '.\App\Support\Taille::lisible(self::tailleLogoKo()).'.',
-            'logo.uploaded' => 'Le logo n’a pas pu être envoyé : il dépasse probablement la taille autorisée ('.\App\Support\Taille::lisible(self::tailleLogoKo()).'). Réduisez l’image ou exportez-la en PNG ou WebP.',
-            'logo.dimensions' => 'Le logo doit mesurer entre 64 et 2 000 pixels de côté.',
+            'logo.mimes' => __('Format accepté : PNG, JPEG ou WebP.'),
+            'logo.max' => __('Le logo ne doit pas dépasser :taille.', ['taille' => \App\Support\Taille::lisible(self::tailleLogoKo())]),
+            'logo.uploaded' => __('Le logo n’a pas pu être envoyé : il dépasse probablement la taille autorisée (:taille). Réduisez l’image ou exportez-la en PNG ou WebP.', ['taille' => \App\Support\Taille::lisible(self::tailleLogoKo())]),
+            'logo.dimensions' => __('Le logo doit mesurer entre 64 et 2 000 pixels de côté.'),
         ]);
 
         $ancien = $organisation->chemin_logo;
@@ -114,7 +114,7 @@ class ParametresController extends Controller
 
         JournalAudit::consigner('organisation_modifiee', $requete->user(), $organisation, apres: ['logo' => 'remplacé']);
 
-        return back()->with('succes', 'Logo enregistré.');
+        return back()->with('succes', __('Logo enregistré.'));
     }
 
     public function supprimerLogo(Request $requete): RedirectResponse
@@ -127,7 +127,7 @@ class ParametresController extends Controller
             JournalAudit::consigner('organisation_modifiee', $requete->user(), $organisation, apres: ['logo' => 'retiré']);
         }
 
-        return back()->with('succes', 'Logo retiré.');
+        return back()->with('succes', __('Logo retiré.'));
     }
 
     /** Logo de l'organisation de la personne connectée (stockage privé : pas de lien public). */
@@ -150,7 +150,7 @@ class ParametresController extends Controller
         $agence = $organisation->agences()->create($this->validerAgence($requete, $organisation));
         JournalAudit::consigner('agence_creee', $requete->user(), $agence, apres: ['nom' => $agence->nom]);
 
-        return back()->with('succes', "Agence « {$agence->nom} » créée. Rattachez-y les utilisateurs depuis l’écran Utilisateurs.");
+        return back()->with('succes', __('Agence « :agence » créée. Rattachez-y les utilisateurs depuis l’écran Utilisateurs.', ['agence' => $agence->nom]));
     }
 
     public function modifierAgence(Request $requete, Agence $agence): RedirectResponse
@@ -163,7 +163,7 @@ class ParametresController extends Controller
         $agence->update($donnees);
         JournalAudit::consigner('agence_modifiee', $requete->user(), $agence, $avant, $agence->only(['nom', 'region']));
 
-        return back()->with('succes', "Agence « {$agence->nom} » enregistrée. Les outils afficheront le nouveau nom à la prochaine connexion.");
+        return back()->with('succes', __('Agence « :agence » enregistrée. Les outils afficheront le nouveau nom à la prochaine connexion.', ['agence' => $agence->nom]));
     }
 
     public function supprimerAgence(Request $requete, Agence $agence): RedirectResponse
@@ -173,13 +173,13 @@ class ParametresController extends Controller
 
         $rattaches = $agence->utilisateurs()->count();
         if ($rattaches > 0) {
-            return back()->with('erreur', "L’agence « {$agence->nom} » compte encore {$rattaches} utilisateur(s) : rattachez-les à une autre agence avant de la supprimer.");
+            return back()->with('erreur', __('L’agence « :agence » compte encore :n utilisateur(s) : rattachez-les à une autre agence avant de la supprimer.', ['agence' => $agence->nom, 'n' => $rattaches]));
         }
 
         $agence->delete();
         JournalAudit::consigner('agence_supprimee', $requete->user(), $organisation, apres: ['nom' => $agence->nom]);
 
-        return back()->with('succes', "Agence « {$agence->nom} » supprimée.");
+        return back()->with('succes', __('Agence « :agence » supprimée.', ['agence' => $agence->nom]));
     }
 
     private function validerAgence(Request $requete, Organisation $organisation, ?Agence $agence = null): array
@@ -188,8 +188,8 @@ class ParametresController extends Controller
             'nom' => ['required', 'string', 'max:100', Rule::unique('agences', 'nom')->where('organisation_id', $organisation->id)->ignore($agence?->id)],
             'region' => ['nullable', 'string', 'max:60'],
         ], [
-            'nom.required' => 'Indiquez le nom de l’agence.',
-            'nom.unique' => 'Une agence porte déjà ce nom.',
+            'nom.required' => __('Indiquez le nom de l’agence.'),
+            'nom.unique' => __('Une agence porte déjà ce nom.'),
         ]);
     }
 

@@ -4,6 +4,7 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
+use Illuminate\Http\Request;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -22,5 +23,7 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
+        // Les webhooks du portail (api/*) reçoivent toujours du JSON ; les personnes, les pages d'erreur Tahiry
+        // (resources/views/errors). En production, APP_DEBUG=false : l'erreur 500 n'affiche aucun détail technique.
+        $exceptions->shouldRenderJsonWhen(fn (Request $requete) => $requete->is('api/*') || $requete->expectsJson());
     })->create();

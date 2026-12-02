@@ -5,15 +5,17 @@ import Pagination from '../../Components/Pagination';
 import { ChampPiece, imageCollee, StatutSupport } from '../../Components/support/Fil';
 import LayoutPortail from '../../Layouts/LayoutPortail';
 import { ilYa } from '../../lib/format';
+import { useTraduction } from '../../lib/traduction';
 
 const styleSaisie = 'w-full rounded-champ border bg-white px-3 text-sm text-encre focus:outline-none';
 const bordure = (e) => (e ? 'border-erreur' : 'border-bordure focus:border-primaire');
 
 /** Coordonnées directes du support : WhatsApp en premier (canal le plus utilisé à Madagascar). */
 export function Contacts({ contact }) {
+    const t = useTraduction();
     return (
         <section className="rounded-carte border border-bordure bg-white p-5">
-            <h2 className="text-sm font-bold text-encre">Besoin d’une réponse rapide ?</h2>
+            <h2 className="text-sm font-bold text-encre">{t('Besoin d’une réponse rapide ?')}</h2>
             <div className="mt-3 space-y-2 text-sm">
                 {contact.lienWhatsapp && (
                     <a href={contact.lienWhatsapp} target="_blank" rel="noopener" className="flex items-center gap-3 rounded-champ bg-[#25d366]/10 px-3 py-2.5 font-semibold text-[#128c4a] hover:bg-[#25d366]/20">
@@ -34,12 +36,13 @@ export function Contacts({ contact }) {
                 </a>
             </div>
             <p className="mt-3 text-xs text-secondaire">{contact.horaires}</p>
-            {contact.fictif && <p className="mt-2 text-xs font-medium text-accent-fonce">Coordonnées de démonstration.</p>}
+            {contact.fictif && <p className="mt-2 text-xs font-medium text-accent-fonce">{t('Coordonnées de démonstration.')}</p>}
         </section>
     );
 }
 
 function ModaleDemande({ categories, outils, contraintes, onFermer }) {
+    const t = useTraduction();
     const { data, setData, post, processing, errors, progress } = useForm({
         categorie: '',
         outil_id: '',
@@ -68,17 +71,17 @@ function ModaleDemande({ categories, outils, contraintes, onFermer }) {
             >
                 <div className="flex items-start justify-between gap-3 border-b border-bordure p-5">
                     <div>
-                        <h2 id="titre-demande" className="text-lg font-bold text-encre">Nouvelle demande d’assistance</h2>
-                        <p className="mt-1 text-sm text-secondaire">L’équipe Tahiry vous répond ici et par e-mail.</p>
+                        <h2 id="titre-demande" className="text-lg font-bold text-encre">{t('Nouvelle demande d’assistance')}</h2>
+                        <p className="mt-1 text-sm text-secondaire">{t('L’équipe Tahiry vous répond ici et par e-mail.')}</p>
                     </div>
-                    <button type="button" onClick={onFermer} className="text-secondaire hover:text-encre" aria-label="Fermer">
+                    <button type="button" onClick={onFermer} className="text-secondaire hover:text-encre" aria-label={t('Fermer')}>
                         <Icone nom="fermer" className="h-5 w-5" />
                     </button>
                 </div>
 
                 <div className="flex-1 space-y-5 overflow-y-auto p-5">
                     <fieldset>
-                        <legend className="text-xs font-semibold text-texte">Votre demande concerne</legend>
+                        <legend className="text-xs font-semibold text-texte">{t('Votre demande concerne')}</legend>
                         <div className="mt-2 grid gap-2 sm:grid-cols-2">
                             {Object.entries(categories).map(([code, libelle]) => (
                                 <label key={code} className={`flex cursor-pointer items-center gap-2 rounded-champ border px-3 py-2 text-sm ${data.categorie === code ? 'border-primaire bg-primaire-clair/50 font-semibold text-primaire-fonce' : 'border-bordure text-texte hover:bg-fond'}`}>
@@ -92,9 +95,9 @@ function ModaleDemande({ categories, outils, contraintes, onFermer }) {
 
                     {outils.length > 0 && (
                         <div>
-                            <label htmlFor="su-outil" className="block text-xs font-semibold text-texte">Outil concerné <span className="font-normal text-secondaire">(facultatif)</span></label>
+                            <label htmlFor="su-outil" className="block text-xs font-semibold text-texte">{t('Outil concerné')} <span className="font-normal text-secondaire">{t('(facultatif)')}</span></label>
                             <select id="su-outil" className={`mt-1 h-10 ${styleSaisie} ${bordure(errors.outil_id)}`} value={data.outil_id} onChange={(e) => setData('outil_id', e.target.value)}>
-                                <option value="">Aucun en particulier / le portail</option>
+                                <option value="">{t('Aucun en particulier / le portail')}</option>
                                 {outils.map((o) => (
                                     <option key={o.id} value={o.id}>{o.nom}</option>
                                 ))}
@@ -103,13 +106,13 @@ function ModaleDemande({ categories, outils, contraintes, onFermer }) {
                     )}
 
                     <div>
-                        <label htmlFor="su-sujet" className="block text-xs font-semibold text-texte">Sujet</label>
-                        <input id="su-sujet" className={`mt-1 h-10 ${styleSaisie} ${bordure(errors.sujet)}`} value={data.sujet} maxLength={150} onChange={(e) => setData('sujet', e.target.value)} placeholder="Ex. Impossible d’exporter la liste des impayés" />
+                        <label htmlFor="su-sujet" className="block text-xs font-semibold text-texte">{t('Sujet')}</label>
+                        <input id="su-sujet" className={`mt-1 h-10 ${styleSaisie} ${bordure(errors.sujet)}`} value={data.sujet} maxLength={150} onChange={(e) => setData('sujet', e.target.value)} placeholder={t('Ex. Impossible d’exporter la liste des impayés')} />
                         {errors.sujet && <p className="mt-1 text-xs font-medium text-erreur">{errors.sujet}</p>}
                     </div>
 
                     <div>
-                        <label htmlFor="su-description" className="block text-xs font-semibold text-texte">Description</label>
+                        <label htmlFor="su-description" className="block text-xs font-semibold text-texte">{t('Description')}</label>
                         <textarea
                             id="su-description"
                             rows={6}
@@ -124,7 +127,7 @@ function ModaleDemande({ categories, outils, contraintes, onFermer }) {
                                     setData('piece', image);
                                 }
                             }}
-                            placeholder="Ce que vous faisiez, ce qui s’est passé, le message d’erreur éventuel…"
+                            placeholder={t('Ce que vous faisiez, ce qui s’est passé, le message d’erreur éventuel…')}
                         />
                         {errors.description && <p className="mt-1 text-xs font-medium text-erreur">{errors.description}</p>}
                     </div>
@@ -134,18 +137,18 @@ function ModaleDemande({ categories, outils, contraintes, onFermer }) {
                     <label className="flex items-start gap-3 rounded-carte border border-bordure px-4 py-3 text-sm">
                         <input type="checkbox" className="mt-0.5" checked={data.bloquant} onChange={(e) => setData('bloquant', e.target.checked)} />
                         <span>
-                            <strong className="text-encre">Ce problème m’empêche de travailler</strong>
-                            <span className="block text-xs text-secondaire">Traité en priorité. Pour une urgence, appelez aussi sur WhatsApp.</span>
+                            <strong className="text-encre">{t('Ce problème m’empêche de travailler')}</strong>
+                            <span className="block text-xs text-secondaire">{t('Traité en priorité. Pour une urgence, appelez aussi sur WhatsApp.')}</span>
                         </span>
                     </label>
                 </div>
 
                 <div className="flex gap-2 border-t border-bordure p-4">
                     <button type="submit" disabled={processing} className="flex-1 rounded-champ bg-primaire px-4 py-2.5 text-sm font-semibold text-white hover:bg-primaire-fonce disabled:opacity-60">
-                        {processing ? `Envoi…${progress ? ` ${progress.percentage} %` : ''}` : 'Envoyer la demande'}
+                        {processing ? `${t('Envoi…')}${progress ? ` ${progress.percentage} %` : ''}` : t('Envoyer la demande')}
                     </button>
                     <button type="button" onClick={onFermer} className="rounded-champ border border-bordure px-4 py-2.5 text-sm font-semibold text-encre hover:bg-fond">
-                        Annuler
+                        {t('Annuler')}
                     </button>
                 </div>
             </form>
@@ -157,20 +160,21 @@ function ModaleDemande({ categories, outils, contraintes, onFermer }) {
 export default function Support({ tickets, voitTouteLOrganisation, contact, categories, outils, contraintesPiece }) {
     const [nouvelle, setNouvelle] = useState(false);
     const fermer = useCallback(() => setNouvelle(false), []);
+    const t = useTraduction();
 
     return (
         <LayoutPortail>
-            <Head title="Support" />
+            <Head title={t('Support')} />
             <div className="mx-auto max-w-6xl">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                     <div>
-                        <h1 className="text-2xl font-bold text-encre">Support</h1>
+                        <h1 className="text-2xl font-bold text-encre">{t('Support')}</h1>
                         <p className="mt-1 text-sm text-secondaire">
-                            {voitTouteLOrganisation ? 'Demandes d’assistance de votre organisation.' : 'Vos demandes d’assistance.'} Réponse sous 24 h ouvrées.
+                            {voitTouteLOrganisation ? t('Demandes d’assistance de votre organisation.') : t('Vos demandes d’assistance.')} {t('Réponse sous 24 h ouvrées.')}
                         </p>
                     </div>
                     <button type="button" onClick={() => setNouvelle(true)} className="rounded-champ bg-primaire px-4 py-2.5 text-sm font-semibold text-white hover:bg-primaire-fonce">
-                        + Nouvelle demande
+                        {t('+ Nouvelle demande')}
                     </button>
                 </div>
 
@@ -178,27 +182,27 @@ export default function Support({ tickets, voitTouteLOrganisation, contact, cate
                     <div className="lg:col-span-2">
                         {tickets.data.length === 0 ? (
                             <div className="rounded-carte border border-dashed border-bordure p-8 text-center">
-                                <p className="text-sm text-secondaire">Aucune demande pour l’instant.</p>
+                                <p className="text-sm text-secondaire">{t('Aucune demande pour l’instant.')}</p>
                                 <button type="button" onClick={() => setNouvelle(true)} className="mt-3 text-sm font-semibold text-primaire hover:underline">
-                                    Poser une question ou signaler un problème →
+                                    {t('Poser une question ou signaler un problème →')}
                                 </button>
                             </div>
                         ) : (
                             <ul className="divide-y divide-bordure overflow-hidden rounded-carte border border-bordure bg-white">
-                                {tickets.data.map((t) => (
-                                    <li key={t.id}>
-                                        <Link href={`/support/${t.id}`} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm hover:bg-fond">
+                                {tickets.data.map((ticket) => (
+                                    <li key={ticket.id}>
+                                        <Link href={`/support/${ticket.id}`} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm hover:bg-fond">
                                             <span className="min-w-0">
                                                 <span className="flex flex-wrap items-center gap-2">
-                                                    <span className="font-semibold text-encre">{t.sujet}</span>
-                                                    {t.bloquant && t.statut !== 'resolu' && <span className="text-xs font-bold text-erreur">Bloquant</span>}
+                                                    <span className="font-semibold text-encre">{ticket.sujet}</span>
+                                                    {ticket.bloquant && ticket.statut !== 'resolu' && <span className="text-xs font-bold text-erreur">{t('Bloquant')}</span>}
                                                 </span>
                                                 <span className="block text-xs text-secondaire">
-                                                    {t.reference} · {t.libelleCategorie}{t.outil ? ` · ${t.outil}` : ''}
-                                                    {voitTouteLOrganisation && t.auteur ? ` · ${t.auteur}` : ''} · {ilYa(t.dernierMessageLe)}
+                                                    {ticket.reference} · {ticket.libelleCategorie}{ticket.outil ? ` · ${ticket.outil}` : ''}
+                                                    {voitTouteLOrganisation && ticket.auteur ? ` · ${ticket.auteur}` : ''} · {ilYa(ticket.dernierMessageLe, t.langue)}
                                                 </span>
                                             </span>
-                                            <StatutSupport statut={t.statut} />
+                                            <StatutSupport statut={ticket.statut} />
                                         </Link>
                                     </li>
                                 ))}

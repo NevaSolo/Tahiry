@@ -19,11 +19,24 @@ use Illuminate\Validation\ValidationException;
 class DemandeAbonnementController extends Controller
 {
     /** Complément de « Votre demande … » (préposition comprise, pour une phrase correcte). */
-    private const LIBELLES = [
-        'renouvellement' => 'de renouvellement',
-        'ajout_outil' => "d'ajout d'outil",
-        'changement_offre' => "de changement d'offre",
-        'utilisateurs_supplementaires' => "d'ajout d'utilisateurs",
+    /** Messages par type de demande : [déjà en cours, envoyée] (phrases entières, pour la traduction). */
+    private const MESSAGES = [
+        'renouvellement' => [
+            'Une demande de renouvellement est déjà en cours de traitement. Un conseiller vous recontacte.',
+            'Votre demande de renouvellement est envoyée. Un conseiller Tahiry vous recontacte sous 24 h ouvrées.',
+        ],
+        'ajout_outil' => [
+            "Une demande d'ajout d'outil est déjà en cours de traitement. Un conseiller vous recontacte.",
+            "Votre demande d'ajout d'outil est envoyée. Un conseiller Tahiry vous recontacte sous 24 h ouvrées.",
+        ],
+        'changement_offre' => [
+            "Une demande de changement d'offre est déjà en cours de traitement. Un conseiller vous recontacte.",
+            "Votre demande de changement d'offre est envoyée. Un conseiller Tahiry vous recontacte sous 24 h ouvrées.",
+        ],
+        'utilisateurs_supplementaires' => [
+            "Une demande d'ajout d'utilisateurs est déjà en cours de traitement. Un conseiller vous recontacte.",
+            "Votre demande d'ajout d'utilisateurs est envoyée. Un conseiller Tahiry vous recontacte sous 24 h ouvrées.",
+        ],
     ];
 
     public function store(Request $requete): RedirectResponse
@@ -37,12 +50,12 @@ class DemandeAbonnementController extends Controller
             'nombre_utilisateurs' => ['required_if:type,utilisateurs_supplementaires', 'nullable', 'integer', 'min:1', 'max:500'],
             'message' => ['nullable', 'string', 'max:1000'],
         ], [
-            'type.in' => 'Type de demande inconnu.',
-            'outil.required_if' => "Choisissez l'outil à ajouter.",
-            'offre.required_if' => "Choisissez l'offre souhaitée.",
-            'nombre_utilisateurs.required_if' => "Indiquez le nombre d'utilisateurs supplémentaires.",
-            'nombre_utilisateurs.min' => 'Au moins 1 utilisateur.',
-            'nombre_utilisateurs.max' => 'Au-delà de 500 utilisateurs, contactez directement Tahiry.',
+            'type.in' => __('Type de demande inconnu.'),
+            'outil.required_if' => __("Choisissez l'outil à ajouter."),
+            'offre.required_if' => __("Choisissez l'offre souhaitée."),
+            'nombre_utilisateurs.required_if' => __("Indiquez le nombre d'utilisateurs supplémentaires."),
+            'nombre_utilisateurs.min' => __('Au moins 1 utilisateur.'),
+            'nombre_utilisateurs.max' => __('Au-delà de 500 utilisateurs, contactez directement Tahiry.'),
         ]);
 
         $acteur = $requete->user();
@@ -51,11 +64,11 @@ class DemandeAbonnementController extends Controller
         $offre = $donnees['type'] === 'changement_offre' ? Offre::where('code', $donnees['offre'])->first() : null;
 
         if ($outil && OutilsSouscrits::pour($organisation)->contains('id', $outil->id)) {
-            throw ValidationException::withMessages(['outil' => "L'outil {$outil->nom} est déjà inclus dans votre abonnement."]);
+            throw ValidationException::withMessages(['outil' => __("L'outil :outil est déjà inclus dans votre abonnement.", ['outil' => $outil->nom])]);
         }
 
         if ($offre && $organisation->abonnementEnVigueur?->offre_id === $offre->id) {
-            throw ValidationException::withMessages(['offre' => "L'offre {$offre->nom} est déjà votre offre actuelle."]);
+            throw ValidationException::withMessages(['offre' => __("L'offre :offre est déjà votre offre actuelle.", ['offre' => $offre->nom])]);
         }
 
         $dejaEnCours = DemandeAbonnement::where('organisation_id', $organisation->id)
@@ -66,7 +79,7 @@ class DemandeAbonnementController extends Controller
             ->exists();
 
         if ($dejaEnCours) {
-            return back()->with('succes', 'Une demande '.self::LIBELLES[$donnees['type']].' est déjà en cours de traitement. Un conseiller vous recontacte.');
+            return back()->with('succes', __(self::MESSAGES[$donnees['type']][0]));
         }
 
         $demande = DemandeAbonnement::create([
@@ -82,6 +95,6 @@ class DemandeAbonnementController extends Controller
         JournalAudit::consigner('demande_abonnement', $acteur, $demande, apres: ['type' => $demande->type]);
         SuiviDemandes::signaler($demande);
 
-        return back()->with('succes', 'Votre demande '.self::LIBELLES[$donnees['type']].' est envoyée. Un conseiller Tahiry vous recontacte sous 24 h ouvrées.');
+        return back()->with('succes', __(self::MESSAGES[$donnees['type']][1]));
     }
 }

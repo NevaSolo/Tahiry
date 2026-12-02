@@ -55,9 +55,9 @@ class ImportUtilisateursController extends Controller
     {
         Gate::authorize('viewAny', Utilisateur::class);
         $requete->validate(['fichier' => ['required', 'file', 'mimes:csv,txt', 'max:1024']], [
-            'fichier.required' => 'Choisissez un fichier CSV.',
-            'fichier.mimes' => 'Le fichier doit être au format CSV (Excel : Fichier › Enregistrer sous › CSV UTF-8).',
-            'fichier.max' => 'Fichier trop lourd (1 Mo maximum).',
+            'fichier.required' => __('Choisissez un fichier CSV.'),
+            'fichier.mimes' => __('Le fichier doit être au format CSV (Excel : Fichier › Enregistrer sous › CSV UTF-8).'),
+            'fichier.max' => __('Fichier trop lourd (1 Mo maximum).'),
         ]);
 
         $resultat = $import->analyser((string) file_get_contents($requete->file('fichier')->getRealPath()), $requete->user()->organisation);
@@ -80,7 +80,7 @@ class ImportUtilisateursController extends Controller
     {
         $analyse = $this->analyse($requete, $jeton);
         if (! $analyse) {
-            return redirect()->route('utilisateurs.import')->with('erreur', 'Cet aperçu a expiré (30 minutes) : envoyez de nouveau le fichier.');
+            return redirect()->route('utilisateurs.import')->with('erreur', __('Cet aperçu a expiré (30 minutes) : envoyez de nouveau le fichier.'));
         }
 
         return Inertia::render('Utilisateurs/Import', $this->contexte($requete, $import) + ['analyse' => [
@@ -95,16 +95,16 @@ class ImportUtilisateursController extends Controller
     {
         $analyse = $this->analyse($requete, $jeton);
         if (! $analyse) {
-            return redirect()->route('utilisateurs.import')->with('erreur', 'Cet aperçu a expiré (30 minutes) : envoyez de nouveau le fichier.');
+            return redirect()->route('utilisateurs.import')->with('erreur', __('Cet aperçu a expiré (30 minutes) : envoyez de nouveau le fichier.'));
         }
         if ($analyse['resultats'] !== null) {
-            return redirect()->route('utilisateurs.import.show', $jeton)->with('erreur', 'Ce fichier a déjà été importé.');
+            return redirect()->route('utilisateurs.import.show', $jeton)->with('erreur', __('Ce fichier a déjà été importé.'));
         }
 
         // Verrou : un double clic n'importe pas deux fois
         $verrou = Cache::lock("import:{$jeton}", 600);
         if (! $verrou->get()) {
-            return back()->with('erreur', 'Import déjà en cours.');
+            return back()->with('erreur', __('Import déjà en cours.'));
         }
 
         try {
@@ -125,7 +125,7 @@ class ImportUtilisateursController extends Controller
     {
         $analyse = $this->analyse($requete, $jeton);
         if (! $analyse) {
-            return redirect()->route('utilisateurs.import')->with('erreur', 'Ce rapport a expiré.');
+            return redirect()->route('utilisateurs.import')->with('erreur', __('Ce rapport a expiré.'));
         }
 
         $lignes = $analyse['resultats'] ?? $analyse['lignes'];

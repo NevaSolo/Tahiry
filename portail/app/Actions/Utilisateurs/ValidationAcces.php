@@ -27,13 +27,13 @@ class ValidationAcces
 
             if (! $outil) {
                 throw ValidationException::withMessages([
-                    'acces' => "L'outil « {$code} » n'est pas inclus dans l'abonnement de votre organisation.",
+                    'acces' => __("L'outil « :code » n'est pas inclus dans l'abonnement de votre organisation.", ['code' => $code]),
                 ]);
             }
 
             if (! in_array($role, $outil->roles_json ?? [], true)) {
                 throw ValidationException::withMessages([
-                    "acces.{$code}" => "Le rôle « {$role} » n'existe pas dans l'outil {$outil->nom}.",
+                    "acces.{$code}" => __("Le rôle « :role » n'existe pas dans l'outil :outil.", ['role' => $role, 'outil' => $outil->nom]),
                 ]);
             }
 

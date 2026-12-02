@@ -39,7 +39,7 @@ class GererInvitations
         $email = mb_strtolower(trim($donnees['email']));
 
         if (Utilisateur::where('email', $email)->exists()) {
-            throw ValidationException::withMessages(['email' => 'Cette adresse e-mail est déjà utilisée par un compte Tahiry.']);
+            throw ValidationException::withMessages(['email' => __('Cette adresse e-mail est déjà utilisée par un compte Tahiry.')]);
         }
 
         $this->verifierLimite($organisation);
@@ -48,10 +48,10 @@ class GererInvitations
         try {
             $identifiantKeycloak = $this->keycloak->creerUtilisateur($email, $donnees['prenom'], $donnees['nom'], $organisation->code);
         } catch (CompteKeycloakExistant) {
-            throw ValidationException::withMessages(['email' => 'Un compte de connexion existe déjà pour cette adresse e-mail. Contactez le support Tahiry.']);
+            throw ValidationException::withMessages(['email' => __('Un compte de connexion existe déjà pour cette adresse e-mail. Contactez le support Tahiry.')]);
         } catch (Throwable $e) {
             report($e);
-            throw ValidationException::withMessages(['email' => 'Le service de connexion ne répond pas. Réessayez dans quelques instants.']);
+            throw ValidationException::withMessages(['email' => __('Le service de connexion ne répond pas. Réessayez dans quelques instants.')]);
         }
 
         try {
@@ -87,7 +87,7 @@ class GererInvitations
             // Retour arrière côté Keycloak : pas de compte orphelin
             rescue(fn () => $this->keycloak->supprimerUtilisateur($identifiantKeycloak), report: true);
             report($e);
-            throw ValidationException::withMessages(['email' => "L'e-mail d'invitation n'a pas pu être envoyé. Aucun compte n'a été créé, réessayez."]);
+            throw ValidationException::withMessages(['email' => __("L'e-mail d'invitation n'a pas pu être envoyé. Aucun compte n'a été créé, réessayez.")]);
         }
 
         JournalAudit::consigner('invitation_envoyee', $acteur, $invite, apres: [
@@ -111,7 +111,7 @@ class GererInvitations
             $this->envoyerEmail($invite->identifiant_keycloak);
         } catch (Throwable $e) {
             report($e);
-            throw ValidationException::withMessages(['invitation' => "L'e-mail n'a pas pu être renvoyé. Réessayez dans quelques instants."]);
+            throw ValidationException::withMessages(['invitation' => __("L'e-mail n'a pas pu être renvoyé. Réessayez dans quelques instants.")]);
         }
 
         $invitation->update([
@@ -134,7 +134,7 @@ class GererInvitations
             $this->keycloak->supprimerUtilisateur($invite->identifiant_keycloak);
         } catch (Throwable $e) {
             report($e);
-            throw ValidationException::withMessages(['invitation' => "L'invitation n'a pas pu être annulée. Réessayez dans quelques instants."]);
+            throw ValidationException::withMessages(['invitation' => __("L'invitation n'a pas pu être annulée. Réessayez dans quelques instants.")]);
         }
 
         JournalAudit::consigner('invitation_annulee', $acteur, $invite, avant: ['email' => $invite->email]);
@@ -192,7 +192,7 @@ class GererInvitations
             : null;
 
         if (! $invitation) {
-            throw ValidationException::withMessages(['invitation' => "Ce compte n'a pas d'invitation en attente."]);
+            throw ValidationException::withMessages(['invitation' => __("Ce compte n'a pas d'invitation en attente.")]);
         }
 
         return $invitation;
@@ -211,7 +211,7 @@ class GererInvitations
 
         if ($occupes >= $limite) {
             throw ValidationException::withMessages([
-                'email' => "Votre abonnement est limité à {$limite} utilisateurs (invitations en attente comprises). Désactivez un compte ou augmentez votre offre.",
+                'email' => __('Votre abonnement est limité à :limite utilisateurs (invitations en attente comprises). Désactivez un compte ou augmentez votre offre.', ['limite' => $limite]),
             ]);
         }
     }

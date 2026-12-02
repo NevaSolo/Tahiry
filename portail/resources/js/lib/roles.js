@@ -30,5 +30,11 @@ export const LIBELLES_STATUTS = {
     desactive: 'Désactivé',
 };
 
-/** Libellé d'un rôle d'outil, traduit si une fonction t() est fournie (F-80). */
-export const libelleRoleOutil = (role, t = (texte) => texte) => (LIBELLES_ROLES_OUTILS[role] ? t(LIBELLES_ROLES_OUTILS[role]) : role);
+const identite = (texte) => texte;
+
+/** Libellés traduits si une fonction t() est fournie (F-80). */
+export const libelleRolePortail = (role, t = identite) => (LIBELLES_ROLES_PORTAIL[role] ? t(LIBELLES_ROLES_PORTAIL[role]) : role);
+export const descriptionRolePortail = (role, t = identite) => (DESCRIPTIONS_ROLES_PORTAIL[role] ? t(DESCRIPTIONS_ROLES_PORTAIL[role]) : '');
+export const libelleStatut = (statut, t = identite) => (LIBELLES_STATUTS[statut] ? t(LIBELLES_STATUTS[statut]) : statut);
+
+export const libelleRoleOutil = (role, t = identite) => (LIBELLES_ROLES_OUTILS[role] ? t(LIBELLES_ROLES_OUTILS[role]) : role);

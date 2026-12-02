@@ -27,10 +27,10 @@ class ModifierUtilisateurRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'role_portail.required' => 'Choisissez un rôle.',
-            'role_portail.in' => 'Ce rôle ne peut pas être attribué.',
-            'acces.present' => 'La liste des accès est manquante.',
-            'acces.*.required' => 'Choisissez un rôle pour chaque outil coché.',
+            'role_portail.required' => __('Choisissez un rôle.'),
+            'role_portail.in' => __('Ce rôle ne peut pas être attribué.'),
+            'acces.present' => __('La liste des accès est manquante.'),
+            'acces.*.required' => __('Choisissez un rôle pour chaque outil coché.'),
         ];
     }
 }
