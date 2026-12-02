@@ -20,7 +20,8 @@
   "internationalizationEnabled": true,
   "supportedLocales": [
     "fr",
-    "en"
+    "en",
+    "mg"
   ],
   "defaultLocale": "fr",
   "accessTokenLifespan": 300,
