@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use Carbon\Carbon;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use SocialiteProviders\Keycloak\KeycloakExtendSocialite;
@@ -18,5 +20,9 @@ class AppServiceProvider extends ServiceProvider
     {
         // Ajoute le pilote « keycloak » à Socialite
         Event::listen(SocialiteWasCalled::class, [KeycloakExtendSocialite::class, 'handle']);
+
+        // Dates relatives en français (« il y a 3 jours »)
+        Carbon::setLocale(config('app.locale'));
+        CarbonImmutable::setLocale(config('app.locale'));
     }
 }

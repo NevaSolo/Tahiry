@@ -2,10 +2,13 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Agent;
+use App\Services\Contexte;
 use App\Services\Portail;
 use App\Services\Revocations;
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\View;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -26,7 +29,7 @@ class ExigerConnexionTahiry
         // Accès coupé par un webhook du portail (désactivation, accès retiré) : immédiat, sans attendre le portail
         $sub = $session->get('utilisateur.identifiant');
         if ($sub && $this->revocations->revocation($sub)) {
-            $session->forget(['utilisateur', 'keycloak']);
+            $session->forget(['utilisateur', 'keycloak', 'profil']);
 
             return response()->view('erreur', [
                 'titre' => 'Accès désactivé',
@@ -36,7 +39,7 @@ class ExigerConnexionTahiry
 
         if (! $session->has('utilisateur') || $session->get('keycloak.expire_le', 0) <= time() + 10) {
             // Jeton absent ou expiré (5 min) : on repasse par Keycloak, sans formulaire si la session SSO est active
-            $session->forget(['utilisateur', 'keycloak']);
+            $session->forget(['utilisateur', 'keycloak', 'profil']);
             $session->put('url.intended', $requete->fullUrl());
 
             return redirect()->route('connexion');
@@ -52,7 +55,7 @@ class ExigerConnexionTahiry
         }
 
         if ($outils === null) {
-            $session->forget(['utilisateur', 'keycloak']);
+            $session->forget(['utilisateur', 'keycloak', 'profil']);
 
             return redirect()->route('connexion');
         }
@@ -68,11 +71,64 @@ class ExigerConnexionTahiry
             ], 403);
         }
 
-        // Disponibles pour les vues : liste des outils (sélecteur) et rôle confirmé par le portail
+        // Profil (organisation, agences, agence de la personne) : relu auprès du portail toutes les 10 minutes
+        $profil = $session->get('profil');
+        if (! $profil || ($profil['lu_le'] ?? 0) < time() - self::DUREE_PROFIL) {
+            try {
+                $donnees = $this->portail->profil($session->get('keycloak.access_token'));
+            } catch (RuntimeException) {
+                return response()->view('erreur', [
+                    'titre' => 'Portail Tahiry injoignable',
+                    'message' => 'Impossible de vérifier vos droits pour le moment. Réessayez dans quelques instants.',
+                ], 503);
+            }
+            if ($donnees === null) {
+                $session->forget(['utilisateur', 'keycloak', 'profil']);
+
+                return redirect()->route('connexion');
+            }
+            $profil = [
+                'organisation' => $donnees['organisation']['code'] ?? '',
+                'nom_organisation' => $donnees['organisation']['nom'] ?? '',
+                'agences' => array_values($donnees['organisation']['agences'] ?? []),
+                'agence' => $donnees['agence'] ?? null,
+                'lu_le' => time(),
+            ];
+            $session->put('profil', $profil);
+            $rafraichi = true;
+        }
+
+        if ($profil['organisation'] === '') {
+            return response()->view('erreur', [
+                'titre' => 'Accès non autorisé',
+                'message' => "Votre compte n'est rattaché à aucune organisation.",
+            ], 403);
+        }
+
+        $contexte = new Contexte(
+            organisation: $profil['organisation'],
+            nomOrganisation: $this->portail->organisation ?? $profil['nom_organisation'],
+            identifiant: $session->get('utilisateur.identifiant'),
+            nom: $session->get('utilisateur.nom') ?: ($session->get('utilisateur.email') ?? ''),
+            email: $session->get('utilisateur.email'),
+            role: $cetOutil['role'] ?? null, // rôle confirmé par le portail
+            agence: $profil['agence'],
+            agences: $profil['agences'],
+        );
+        app()->instance(Contexte::class, $contexte);
+
+        if (isset($rafraichi)) {
+            Agent::rattacher($contexte);
+        }
+
+        // Disponibles pour toutes les vues : sélecteur d'applications et personne connectée
         $requete->attributes->set('outils_tahiry', $outils);
-        $requete->attributes->set('organisation_tahiry', $this->portail->organisation);
-        $requete->attributes->set('role_portail_outil', $cetOutil['role'] ?? null);
+        $requete->attributes->set('organisation_tahiry', $contexte->nomOrganisation);
+        $requete->attributes->set('role_portail_outil', $contexte->role);
+        View::share(['outils' => $outils, 'organisation' => $contexte->nomOrganisation, 'contexte' => $contexte]);
 
         return $suite($requete);
     }
+
+    private const DUREE_PROFIL = 600;
 }

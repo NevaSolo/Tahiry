@@ -28,9 +28,10 @@ npm run build                 # publie aussi les composants de ui-commune dans p
 
 # 3. Outil Recouvrement
 cd ../app-recouvrement
-cp .env.example .env          # puis renseigner DB_PASSWORD et KEYCLOAK_CLIENT_SECRET
+cp .env.example .env          # puis renseigner DB_PASSWORD et KEYCLOAK_CLIENT_SECRET (secret du client app-recouvrement dans le realm)
 composer install
 php artisan key:generate
+php artisan migrate --seed    # tables du recouvrement + 24 dossiers de démonstration pour IMF Fanilo
 ```
 
 ### Au quotidien
@@ -52,7 +53,7 @@ Mot de passe commun : `Tahiry2026!`
 | Identifiant | Profil | Ce qu'on voit |
 |---|---|---|
 | `hery` | Administrateur, IMF Fanilo | 3 outils souscrits (Recouvrement ouvrable), bandeau d'abonnement, activité de l'organisation |
-| `rado` | Agent, IMF Fanilo | Recouvrement seulement, sans détail d'abonnement |
+| `rado` | Agent, IMF Fanilo | Recouvrement seulement, sans détail d'abonnement ; dans l'outil, ses 8 dossiers de démonstration |
 | `superadmin` | Éditeur Tahiry | Aucun abonnement : tous les outils grisés, accès refusé à Recouvrement |
 
 ## Adresses et ports
@@ -78,7 +79,7 @@ Les ports 3306, 3307, 8000 et 8080 sont évités car souvent occupés (WAMP, aut
 | [infra/](infra/) | `docker-compose.yml` de développement, initialisation MySQL | ✅ |
 | [auth/](auth/) | Realm Keycloak `tahiry` (clients, rôles, comptes de test) et thème de connexion | ✅ |
 | [portail/](portail/) | Portail : Laravel 12 + Inertia + React + Tailwind | ✅ connexion SSO, lanceur, API `/api/me/apps` |
-| [app-recouvrement/](app-recouvrement/) | Outil Recouvrement : Laravel 12 + Blade | ✅ connexion SSO, droits, 22 tests (écrans métier à venir) |
+| [app-recouvrement/](app-recouvrement/) | Outil Recouvrement : Laravel 12 + Blade ([cahier des charges](docs/CDC_Recouvrement_Tahiry.pdf)) | ✅ lots 1 et 2 : import de l'état des impayés, dossiers, relances, paiements, promesses, file du jour, pièces jointes, version téléphone |
 | [ui-commune/](ui-commune/) | Sélecteur d'applications commun `<tahiry-selecteur>` (Web Component), publié par le portail sous `/ui/` | ✅ |
 | `app-credit/`, `app-rapprochement/`, `app-kyc/`, `app-reclamations/`, `app-paie/`, `app-saisie/` | Autres outils | ⏳ à faire |
 
@@ -101,12 +102,19 @@ Les ports 3306, 3307, 8000 et 8080 sont évités car souvent occupés (WAMP, aut
 ## Commandes utiles
 
 ```bash
-# Tests (portail : 322, outil Recouvrement : 38 ; ici : php artisan test --testsuite=Feature)
+# Tests (portail : 322, outil Recouvrement : 127 ; ici : php artisan test --testsuite=Feature)
 cd portail && php artisan test
 cd app-recouvrement && php artisan test
 
 # Réinitialiser la base du portail avec les données de démo
 cd portail && php artisan migrate:fresh --seed
+
+# Recouvrement : recréer les dossiers de démonstration (prêts DEMO-…, les autres dossiers ne sont pas touchés)
+cd app-recouvrement && php artisan db:seed
+
+# Recouvrement : promesses dont le délai est passé → rompues (planifié chaque matin à 5 h 30 ; en production,
+# une tâche cron « php artisan schedule:run » chaque minute). Les écrans Promesses et Ma file le font aussi à l'affichage.
+cd app-recouvrement && php artisan recouvrement:promesses
 
 # Factures : émettre celles du mois (planifié le 1er) et enregistrer un paiement
 cd portail && php artisan tahiry:generer-factures 2026-12

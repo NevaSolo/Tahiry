@@ -54,6 +54,7 @@ class ConnexionController extends Controller
         $clientId = config('services.keycloak.client_id');
 
         $requete->session()->regenerate();
+        $requete->session()->forget('profil'); // relu auprès du portail à la première page
         $requete->session()->put([
             'utilisateur' => [
                 'identifiant' => $identite->getId(),

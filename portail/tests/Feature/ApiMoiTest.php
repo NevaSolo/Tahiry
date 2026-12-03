@@ -84,7 +84,9 @@ class ApiMoiTest extends TestCase
         $this->withToken($this->jeton())->getJson('/api/me')
             ->assertOk()
             ->assertJsonPath('donnees.email', 'hery@exemple.mg')
-            ->assertJsonPath('donnees.organisation.code', 'imf-fanilo');
+            ->assertJsonPath('donnees.organisation.code', 'imf-fanilo')
+            ->assertJsonPath('donnees.organisation.agences', ['Agence Antsirabe', 'Siège'])
+            ->assertJsonPath('donnees.agence', 'Siège');
     }
 
     public function test_jetons_refuses(): void

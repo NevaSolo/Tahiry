@@ -10,10 +10,10 @@ use Illuminate\Http\Request;
 /** API « moi » : utilisée par les outils (sélecteur d'applications, profil). */
 class MoiController extends Controller
 {
-    /** GET /api/me : profil, organisation, agence, langue. */
+    /** GET /api/me : profil, organisation (avec ses agences), agence, langue. */
     public function profil(Request $requete): JsonResponse
     {
-        $u = $requete->user()->loadMissing('organisation', 'agence');
+        $u = $requete->user()->loadMissing('organisation.agences', 'agence');
 
         return response()->json(['donnees' => [
             'id' => $u->id,
@@ -23,7 +23,13 @@ class MoiController extends Controller
             'email' => $u->email,
             'langue' => $u->langue,
             'rolePortail' => $u->role_portail,
-            'organisation' => ['code' => $u->organisation->code, 'nom' => $u->organisation->nom, 'fuseauHoraire' => $u->organisation->fuseau_horaire],
+            'organisation' => [
+                'code' => $u->organisation->code,
+                'nom' => $u->organisation->nom,
+                'fuseauHoraire' => $u->organisation->fuseau_horaire,
+                // Les outils en ont besoin pour contrôler les agences (import Recouvrement, filtres)
+                'agences' => $u->organisation->agences->sortBy('nom')->pluck('nom')->values(),
+            ],
             'agence' => $u->agence?->nom,
         ]]);
     }

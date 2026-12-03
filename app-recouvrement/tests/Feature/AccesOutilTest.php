@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Http\Middleware\VerifierJetonCsrf;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
@@ -17,8 +18,8 @@ class AccesOutilTest extends TestCase
         $this->withSession($this->sessionConnectee())
             ->get('/')
             ->assertOk()
-            ->assertSee('Bonjour, Hery Rakoto')
-            ->assertSee('Connexion unique réussie');
+            ->assertSee('<h1>Impayés</h1>', false)
+            ->assertSee('Dossiers de IMF Fanilo');
 
         // Le portail est interrogé avec le jeton d'accès de l'utilisateur
         Http::assertSent(fn (Request $r) => $r->url() === self::PORTAIL.'/api/me/apps' && $r->hasHeader('Authorization', 'Bearer jeton-acces-hery'));
@@ -128,7 +129,7 @@ class AccesOutilTest extends TestCase
     public function test_la_verification_csrf_n_est_pas_desactivee_par_l_outil(): void
     {
         // Le remplacement du middleware ne fait que retirer le cookie XSRF-TOKEN : aucune route n'est exclue
-        $middleware = app(\App\Http\Middleware\VerifierJetonCsrf::class);
+        $middleware = app(VerifierJetonCsrf::class);
         $proprietes = (new \ReflectionClass($middleware));
 
         $this->assertSame([], $proprietes->getProperty('except')->getValue($middleware));
