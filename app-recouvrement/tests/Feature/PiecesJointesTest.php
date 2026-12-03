@@ -97,6 +97,32 @@ class PiecesJointesTest extends TestCase
         $this->assertSame(0, Piece::count());
     }
 
+    /** PNG minimal dont l'en-tête annonce les dimensions voulues (aucun pixel : rien à décoder). */
+    private function pngAnnonce(int $largeur, int $hauteur): UploadedFile
+    {
+        $bloc = fn (string $type, string $donnees) => pack('N', strlen($donnees)).$type.$donnees.pack('N', crc32($type.$donnees));
+        $chemin = tempnam(sys_get_temp_dir(), 'png');
+        file_put_contents($chemin, "\x89PNG\r\n\x1a\n".$bloc('IHDR', pack('NNCCCCC', $largeur, $hauteur, 8, 2, 0, 0, 0)).$bloc('IEND', ''));
+
+        return new UploadedFile($chemin, 'photo-200mpx.png', 'image/png', null, true);
+    }
+
+    public function test_photo_trop_grande_refusee_avant_d_etre_decodee(): void
+    {
+        $dossier = $this->dossier();
+
+        // 10 000 × 6 000 = 60 Mpx : décodée, elle demanderait environ 300 Mo de mémoire au serveur
+        $this->connecte()->post("/dossiers/{$dossier->id}/pieces", ['type' => 'photo_identite', 'fichier' => $this->pngAnnonce(10000, 6000)])
+            ->assertSessionHasErrors(['fichier' => 'La photo est trop grande (10 000 × 6 000 pixels, 60 mégapixels ; 50 au maximum). Reprenez-la en qualité standard ou réduisez-la avant de l’envoyer.']);
+
+        // Le seuil se règle dans la configuration
+        config(['recouvrement.pieces_pixels_max' => 1_000_000]);
+        $this->connecte()->post("/dossiers/{$dossier->id}/pieces", ['type' => 'autre', 'fichier' => $this->image(1600, 1000)])->assertSessionHasErrors('fichier');
+        $this->connecte()->post("/dossiers/{$dossier->id}/pieces", ['type' => 'autre', 'fichier' => $this->image(800, 600)])->assertSessionHasNoErrors();
+
+        $this->assertSame(1, Piece::count());
+    }
+
     public function test_droits_sur_les_pieces(): void
     {
         $sien = $this->dossier(['agent_identifiant' => 'sub-rado']);

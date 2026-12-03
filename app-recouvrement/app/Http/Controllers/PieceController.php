@@ -21,7 +21,7 @@ class PieceController extends Controller
     /** Règles communes de validation d'un fichier (aussi utilisées pour la photo d'une relance et le reçu d'un paiement). */
     public static function regleFichier(): array
     {
-        return ['file', 'max:'.config('recouvrement.pieces_taille_max'), 'mimetypes:'.implode(',', config('recouvrement.pieces_mimes'))];
+        return ['file', 'max:'.config('recouvrement.pieces_taille_max'), 'mimetypes:'.implode(',', config('recouvrement.pieces_mimes')), new \App\Rules\DimensionsImage];
     }
 
     public static function messagesFichier(string $champ): array

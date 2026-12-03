@@ -10,6 +10,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Photos d'identité et pièces jointes (cahier des charges, section 3.4).
@@ -79,6 +80,18 @@ class ServicePieces
 
     private function ouvrirImage(string $chemin, string $mime): ?GdImage
     {
+        // Seconde barrière (la règle DimensionsImage refuse déjà ces photos au formulaire) : ne jamais décoder
+        // une image dont la taille ferait dépasser la mémoire du serveur (erreur fatale, page 500).
+        $dimensions = @getimagesize($chemin);
+        if (! $dimensions) {
+            return null;
+        }
+        $pixels = $dimensions[0] * $dimensions[1];
+        if ($pixels > (int) config('recouvrement.pieces_pixels_max')) {
+            throw ValidationException::withMessages(['fichier' => 'La photo est trop grande pour être traitée. Reprenez-la en qualité standard.']);
+        }
+        $this->reserverMemoire($pixels);
+
         // Image illisible ou piégée : refusée plus haut par la validation ; ici, simplement ignorée
         $image = match ($mime) {
             'image/jpeg' => @imagecreatefromjpeg($chemin),
@@ -89,6 +102,9 @@ class ServicePieces
         if (! $image) {
             return null;
         }
+
+        // Réduire d'abord : la rotation, qui crée une copie de l'image, porte ainsi sur 1 600 px et non sur la photo entière
+        $image = $this->redimensionner($image, self::COTE_MAX);
 
         // Photo prise au téléphone : appliquer l'orientation EXIF avant de retirer les métadonnées
         if ($mime === 'image/jpeg' && function_exists('exif_read_data')) {
@@ -102,6 +118,38 @@ class ServicePieces
         }
 
         return $image;
+    }
+
+    /**
+     * Relève la limite de mémoire de PHP le temps de traiter une photo, si nécessaire, sans dépasser
+     * « pieces_memoire_max ». Une image décodée par GD occupe environ 5 octets par pixel, plus la copie réduite.
+     */
+    private function reserverMemoire(int $pixels): void
+    {
+        $besoin = memory_get_usage(true) + (int) ($pixels * 5 * 1.2) + 32 * 1024 * 1024;
+        $actuelle = $this->enOctets((string) ini_get('memory_limit'));
+        $plafond = $this->enOctets((string) config('recouvrement.pieces_memoire_max'));
+
+        if ($actuelle !== -1 && $actuelle < $besoin) {
+            ini_set('memory_limit', (string) min($besoin, max($plafond, $actuelle)));
+        }
+    }
+
+    /** « 128M » → 134217728 ; « -1 » (illimité) → -1. */
+    private function enOctets(string $valeur): int
+    {
+        $valeur = trim($valeur);
+        if ($valeur === '-1') {
+            return -1;
+        }
+        $nombre = (int) $valeur;
+
+        return match (strtoupper(substr($valeur, -1))) {
+            'G' => $nombre * 1024 ** 3,
+            'M' => $nombre * 1024 ** 2,
+            'K' => $nombre * 1024,
+            default => $nombre,
+        };
     }
 
     private function redimensionner(GdImage $image, int $coteMax): GdImage
