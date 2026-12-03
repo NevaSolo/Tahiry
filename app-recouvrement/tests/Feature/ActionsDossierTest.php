@@ -42,7 +42,7 @@ class ActionsDossierTest extends TestCase
 
         $promesse = Promesse::sole();
         $this->assertSame([150000, Relance::sole()->id, 'en_cours'], [$promesse->montant, $promesse->relance_id, $promesse->statut]);
-        $this->connecte()->get('/?promesse=1')->assertSee($dossier->debiteur->nom);
+        $this->connecte()->get('/impayes?promesse=1')->assertSee($dossier->debiteur->nom);
 
         // Les champs de promesse sont ignorés pour un autre résultat
         $this->connecte()->post("/dossiers/{$dossier->id}/relances", ['type' => 'appel', 'resultat' => 'refus', 'montant_promis' => 'n\'importe quoi'])
@@ -159,7 +159,7 @@ class ActionsDossierTest extends TestCase
         $antsirabe = $this->dossier(['agence' => 'Agence Antsirabe']);
         Agent::create(['organisation' => 'imf-fanilo', 'identifiant' => 'sub-rado', 'nom' => 'Rado Andriana', 'agence' => 'Siège', 'role' => 'agent']);
 
-        $this->connecte('superviseur', 'Siège', 'sub-fara', 'Fara')->get('/')->assertSee('id="form-lot"', false);
+        $this->connecte('superviseur', 'Siège', 'sub-fara', 'Fara')->get('/impayes')->assertSee('id="form-lot"', false);
         $this->connecte('superviseur', 'Siège', 'sub-fara', 'Fara')
             ->post('/dossiers/affecter', ['dossiers' => [$siege1->id, $siege2->id, $antsirabe->id], 'agent' => 'sub-rado'])
             ->assertSessionHas('succes', '2 dossier(s) affecté(s) à Rado Andriana.');
@@ -171,6 +171,6 @@ class ActionsDossierTest extends TestCase
             ->assertSessionHas('succes', '1 dossier(s) désaffecté(s).');
         $this->connecte()->post('/dossiers/affecter', ['agent' => 'sub-rado'])->assertSessionHasErrors(['dossiers' => 'Cochez au moins un dossier.']);
         $this->connecte('agent', 'Siège', 'sub-rado')->post('/dossiers/affecter', ['dossiers' => [$siege1->id], 'agent' => 'sub-rado'])->assertForbidden();
-        $this->connecte('agent', 'Siège', 'sub-rado')->get('/')->assertDontSee('id="form-lot"', false);
+        $this->connecte('agent', 'Siège', 'sub-rado')->get('/impayes')->assertDontSee('id="form-lot"', false);
     }
 }

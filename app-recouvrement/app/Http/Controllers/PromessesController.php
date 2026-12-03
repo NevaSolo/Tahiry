@@ -52,7 +52,7 @@ class PromessesController extends Controller
             'promesses' => $liste,
             'mois' => $mois,
             'decidees' => $decidees,
-            'tolerance' => config('recouvrement.tolerance_promesses'),
+            'tolerance' => $contexte->parametre('tolerance_promesses'),
         ]);
     }
 

@@ -18,7 +18,7 @@ class AccesOutilTest extends TestCase
         $this->withSession($this->sessionConnectee())
             ->get('/')
             ->assertOk()
-            ->assertSee('<h1>Impayés</h1>', false)
+            ->assertSee('<h1>Tableau de bord</h1>', false)
             ->assertSee('Dossiers de IMF Fanilo');
 
         // Le portail est interrogé avec le jeton d'accès de l'utilisateur

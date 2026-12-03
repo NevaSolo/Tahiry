@@ -65,6 +65,7 @@ class Agent extends Model
                 'email' => $contexte->email ? mb_strtolower($contexte->email) : null,
                 'agence' => $contexte->agence,
                 'role' => $contexte->role,
+                'langue' => $contexte->langue,
                 'vu_le' => now(),
             ])->save();
 

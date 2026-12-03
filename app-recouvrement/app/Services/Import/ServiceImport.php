@@ -82,6 +82,9 @@ class ServiceImport
         $vus = [];
         $total = 0;
 
+        // Prêts gérés avec un échéancier : l'outil en calcule lui-même l'impayé, l'import ne les touche pas
+        $geres = Dossier::where('organisation', $contexte->organisation)->where('avec_echeancier', true)->pluck('numero_pret')->flip();
+
         foreach (array_slice($lignes, $indexEntete + 1, preserve_keys: true) as $index => $cellules) {
             if (implode('', $cellules) === '') {
                 continue;
@@ -104,6 +107,9 @@ class ServiceImport
                 $messages[] = 'Numéro trop long (40 caractères au maximum).';
             }
 
+            if ($numeroPret !== '' && isset($geres[$numeroPret])) {
+                $messages[] = 'Ce prêt est géré avec un échéancier dans l’outil (impayé calculé à partir de ses paiements) : retirez-le du fichier.';
+            }
             if ($numeroPret !== '' && isset($vus[$numeroPret])) {
                 $messages[] = "Numéro de prêt en double (déjà à la ligne {$vus[$numeroPret]}).";
             } elseif ($numeroPret !== '') {
@@ -291,6 +297,8 @@ class ServiceImport
             $maintenant = now();
             $aujourdhui = CarbonImmutable::today();
             $existants = Dossier::where('organisation', $organisation)->get()->keyBy('numero_pret');
+            // Un prêt passé en gestion avec échéancier depuis l'aperçu reste hors de l'import
+            $lignes = array_values(array_filter($lignes, fn ($l) => ! ($existants[$l['numero_pret']] ?? null)?->avec_echeancier));
 
             foreach ($lignes as $ligne) {
                 $debiteur = Debiteur::firstOrNew(['organisation' => $organisation, 'numero_client' => $ligne['numero_client']]);

@@ -6,14 +6,20 @@
 @use('App\Models\Piece')
 
 @php
-    [$libelleTranche, , , $couleur] = Dossier::TRANCHES[$dossier->tranche()];
+    [$libelleTranche, $couleur] = Dossier::libelleTranche($dossier->joursRetard());
     $peutAgir = $contexte->peutAgir();
     $enCours = $dossier->estEnCours();
-    $peutRegulariser = $peutAgir && $enCours && ! ($contexte->estAgent() && $dossier->origine === Dossier::ORIGINE_IMPORT);
+    $peutRegulariser = $peutAgir && $enCours && ! $dossier->avec_echeancier && ! ($contexte->estAgent() && $dossier->origine === Dossier::ORIGINE_IMPORT);
     $couleurs = ['relance' => '#ea580c', 'paiement' => '#16a34a', 'modification' => '#64748b', 'affectation' => '#0f766e', 'import' => '#94a3b8',
-        'creation' => '#94a3b8', 'piece' => '#7c3aed', 'promesse' => '#0284c7'];
+        'creation' => '#94a3b8', 'piece' => '#7c3aed', 'promesse' => '#0284c7', 'lettre' => '#b45309'];
     $telephone = $dossier->debiteur->telephone ? preg_replace('/[^0-9+]/', '', $dossier->debiteur->telephone) : null;
     $resultatChoisi = old('resultat', 'joint');
+    // Prêt avec échéancier : paiement possible tant qu'il n'est pas soldé (y compris par avance)
+    $echeancier = $dossier->avec_echeancier;
+    $peutPayer = $echeancier ? $dossier->statut !== Dossier::REGULARISE : $enCours;
+    $resteAPayer = $echeancier ? $echeances->sum(fn ($e) => max(0, $e->reste())) : null;
+    $prochaine = $echeancier ? $echeances->first(fn ($e) => $e->reste() > 0 && ! $e->estEnRetard()) : null;
+    $payees = $echeancier ? $echeances->filter(fn ($e) => $e->reste() <= 0)->count() : 0;
 @endphp
 
 @section('titre', $dossier->debiteur->nom)
@@ -69,9 +75,9 @@
         <div>
             <p class="discret" style="margin:0 0 4px">
                 @if ($contexte->aUneFile() && $dossier->agent_identifiant === $contexte->identifiant)
-                    <a href="{{ route('file') }}">← Ma file</a> · <a href="{{ route('accueil') }}">Impayés</a>
+                    <a href="{{ route('file') }}">← Ma file</a> · <a href="{{ route('impayes') }}">Impayés</a>
                 @else
-                    <a href="{{ route('accueil') }}">← Impayés</a>
+                    <a href="{{ route('impayes') }}">← Impayés</a>
                 @endif
             </p>
             <div class="entete-dossier">
@@ -86,13 +92,15 @@
                 @endif
             </div>
             <p class="sous-titre">
-                Prêt {{ $dossier->numero_pret }} · Client {{ $dossier->debiteur->numero_client }} · {{ $dossier->agence }}
+                Prêt {{ $dossier->numero_pret }} · <a href="{{ route('clients.show', $dossier->debiteur) }}" title="Fiche du client : tous ses prêts">Client {{ $dossier->debiteur->numero_client }}</a> · {{ $dossier->agence }}
                 @if ($enCours)
-                    <span class="badge orange">En cours</span>
+                    <span class="badge orange">{{ $echeancier ? 'Échéance en retard' : 'En cours' }}</span>
+                @elseif ($dossier->statut === Dossier::A_JOUR)
+                    <span class="badge vert">À jour</span>
                 @else
-                    <span class="badge vert">Régularisé le {{ Format::date($dossier->regularise_le) }}</span>
+                    <span class="badge vert">{{ $echeancier ? 'Soldé' : 'Régularisé' }} le {{ Format::date($dossier->regularise_le) }}</span>
                 @endif
-                <span class="badge">{{ $dossier->origine === Dossier::ORIGINE_MANUELLE ? 'Saisi à la main' : 'Importé' }}</span>
+                <span class="badge">{{ $echeancier ? 'Prêt avec échéancier' : ($dossier->origine === Dossier::ORIGINE_MANUELLE ? 'Saisi à la main' : 'Importé') }}</span>
                 @if ($promesse && $promesse->statut !== 'tenue')
                     @php [$fond, $texteBadge] = $promesse->couleurs(); @endphp
                     <span class="badge" style="background:{{ $fond }};color:{{ $texteBadge }}">Promesse {{ mb_strtolower($promesse->etat()) }} · {{ Format::ariary($promesse->montant) }} le {{ Format::date($promesse->echeance) }}</span>
@@ -120,10 +128,40 @@
 
     <div class="colonnes">
         <div>
+            @if ($echeancier)
+                <section class="carte">
+                    <div class="impaye">
+                        <div>
+                            <span class="discret">Mensualité</span>
+                            <div class="total">{{ Format::ariary((int) $dossier->mensualite) }}</div>
+                        </div>
+                        <div>
+                            <span class="discret">Échéances payées</span>
+                            <div style="color:var(--encre);font-weight:600">{{ $payees }} sur {{ $echeances->count() }}</div>
+                        </div>
+                        <div>
+                            <span class="discret">Prochaine échéance</span>
+                            <div style="color:var(--encre);font-weight:600">{{ $prochaine ? Format::date($prochaine->date_echeance).' · '.Format::ariary($prochaine->reste()) : '—' }}</div>
+                        </div>
+                        <div>
+                            <span class="discret">Reste à payer</span>
+                            <div style="color:var(--encre);font-weight:600">{{ Format::ariary((int) $resteAPayer) }}</div>
+                        </div>
+                    </div>
+                    <p class="discret" style="margin:10px 0 0">
+                        {{ Format::ariary((int) $dossier->montant_prete) }} sur {{ $dossier->duree_mois }} mois à {{ str_replace('.', ',', (string) (float) $dossier->taux_annuel) }} % par an
+                        ({{ mb_strtolower(explode(' (', Dossier::METHODES[$dossier->methode_interets] ?? '')[0]) }}) · pénalité {{ str_replace('.', ',', (string) (float) $dossier->taux_penalite) }} % par mois de retard ·
+                        <a href="{{ route('dossiers.show', [$dossier, 'onglet' => 'echeancier']) }}">Voir l’échéancier</a> ·
+                        <a href="{{ route('prets.echeancier-pdf', $dossier) }}" target="_blank" rel="noopener">Imprimer pour le client (PDF)</a>
+                    </p>
+                </section>
+            @endif
+
+            @if (! $echeancier || $enCours)
             <section class="carte">
                 <div class="impaye">
                     <div>
-                        <span class="discret">Montant impayé</span>
+                        <span class="discret">{{ $echeancier ? 'Échéances en retard' : 'Montant impayé' }}</span>
                         <div class="total">{{ Format::ariary($dossier->montant_impaye) }}</div>
                     </div>
                     <div>
@@ -149,6 +187,7 @@
                     </div>
                 @endif
             </section>
+            @endif
 
             @if ($peutAgir)
                 <details class="action" @if (old('type') || ($enCours && ! old('moyen') && $onglet === 'historique')) open @endif>
@@ -188,13 +227,13 @@
                     </form>
                 </details>
 
-                @if ($enCours)
+                @if ($peutPayer)
                     <details class="action" @if (old('moyen')) open @endif>
                         <summary>Enregistrer un paiement</summary>
                         <form method="POST" action="{{ route('dossiers.paiement', $dossier) }}" enctype="multipart/form-data">
                             @csrf
                             <div class="grille g2">
-                                <x-champ nom="montant" libelle="Montant (Ar)" :valeur="old('montant')" inputmode="numeric" :aide="'Impayé actuel : '.Format::ariary($dossier->montant_impaye)" />
+                                <x-champ nom="montant" libelle="Montant (Ar)" :valeur="old('montant')" inputmode="numeric" :aide="$echeancier ? 'En retard : '.Format::ariary($dossier->montant_impaye).' · reste à payer : '.Format::ariary((int) $resteAPayer) : 'Impayé actuel : '.Format::ariary($dossier->montant_impaye)" />
                                 <x-champ nom="date_paiement" type="date" libelle="Date du paiement" :valeur="old('date_paiement', now()->toDateString())" :max="now()->toDateString()" />
                                 <div class="champ">
                                     <label for="moyen">Moyen</label>
@@ -210,7 +249,14 @@
                                     <input type="file" id="recu" name="recu" accept="image/*,application/pdf" data-reduire @class(['invalide' => $errors->has('recu')])>
                                 </div>
                             </div>
-                            <p class="discret">Le paiement est déduit des pénalités, puis des intérêts, puis du capital. Une erreur se corrige par une annulation motivée.</p>
+                            <p class="discret">
+                                @if ($echeancier)
+                                    Le paiement règle d’abord les échéances en retard, de la plus ancienne à la plus récente (pénalités, intérêts, puis capital), puis les suivantes par avance.
+                                @else
+                                    Le paiement est déduit des pénalités, puis des intérêts, puis du capital.
+                                @endif
+                                Une erreur se corrige par une annulation motivée.
+                            </p>
                             <button class="bouton" type="submit">Enregistrer le paiement</button>
                         </form>
                     </details>
@@ -220,11 +266,16 @@
             <section class="carte">
                 <nav class="onglets-fiche" aria-label="Contenu du dossier">
                     <a href="{{ route('dossiers.show', $dossier) }}" @class(['actif' => $onglet === 'historique'])>Historique</a>
+                    @if ($echeancier)
+                        <a href="{{ route('dossiers.show', [$dossier, 'onglet' => 'echeancier']) }}" @class(['actif' => $onglet === 'echeancier'])>Échéancier ({{ $echeances->count() }})</a>
+                    @endif
                     <a href="{{ route('dossiers.show', [$dossier, 'onglet' => 'pieces']) }}" @class(['actif' => $onglet === 'pieces'])>Pièces jointes ({{ $pieces->count() }})</a>
                 </nav>
 
                 @if ($onglet === 'pieces')
                     @include('dossiers.pieces')
+                @elseif ($onglet === 'echeancier')
+                    @include('dossiers.echeancier')
                 @else
                 <ul class="historique">
                     @foreach ($historique as $e)
@@ -261,6 +312,33 @@
         </div>
 
         <div>
+            @if ($actionProposee)
+                @php
+                    $ap = $actionProposee;
+                    $lettrePermise = $ap['modele'] && array_key_exists($ap['modele'], $modelesLettres);
+                @endphp
+                <section class="carte action-proposee">
+                    <p class="discret" style="margin:0 0 4px">Action proposée · {{ $dossier->joursRetard() }} j de retard</p>
+                    <p style="margin:0 0 4px;font-size:15px;font-weight:700;color:var(--encre)">{{ $ap['action'] }}</p>
+                    <p class="discret" style="margin:0 0 10px">À partir de {{ $ap['jours'] }} j · {{ $ap['qui'] }}</p>
+                    @if ($ap['faite'])
+                        <p style="margin:0 0 8px;color:#166534;font-size:13px">✓ Lettre déjà imprimée le {{ Format::date($ap['faite']->cree_le) }} par {{ $ap['faite']->auteur_nom }}.</p>
+                    @elseif ($lettrePermise)
+                        <form method="POST" action="{{ route('lettres.imprimer', $dossier) }}" target="_blank" style="margin:0 0 8px">
+                            @csrf
+                            <input type="hidden" name="modele" value="{{ $ap['modele'] }}">
+                            <button class="bouton outil" type="submit" style="width:100%;justify-content:center">Imprimer : {{ mb_strtolower($modelesLettres[$ap['modele']]['libelle']) }}</button>
+                        </form>
+                    @elseif ($ap['modele'] && $peutAgir)
+                        <p class="discret" style="margin:0 0 8px">Lettre à demander à votre superviseur.</p>
+                    @elseif ($ap['code'] === 'appel' && $telephone && $peutAgir)
+                        <a class="bouton outil" href="tel:{{ $telephone }}" style="width:100%;justify-content:center;margin-bottom:8px">Appeler le client</a>
+                    @endif
+                    @if ($ap['suivante'])
+                        <p class="discret" style="margin:0;font-size:12px">Ensuite, à {{ $ap['suivante']['jours'] }} j : {{ mb_strtolower($ap['suivante']['action']) }}.</p>
+                    @endif
+                </section>
+            @endif
             <section class="carte">
                 <h2>Client</h2>
                 @if ($dossier->debiteur->telephone)
@@ -300,6 +378,40 @@
                 @endif
             </section>
 
+            @if ($modelesLettres && $dossier->estEnCours())
+                @php
+                    // Modèle conseillé : celui de l'étape d'escalade atteinte (paramètres de l'organisation)
+                    $jours = $dossier->joursRetard();
+                    $conseille = $actionProposee['modele'] ?? null;
+                @endphp
+                <section class="carte">
+                    <h2>Lettres de relance</h2>
+                    <div style="display:flex;flex-direction:column;gap:8px">
+                        @foreach ($modelesLettres as $code => $m)
+                            <form method="POST" action="{{ route('lettres.imprimer', $dossier) }}" target="_blank">
+                                @csrf
+                                <input type="hidden" name="modele" value="{{ $code }}">
+                                <button @class(['bouton', 'secondaire' => $code !== $conseille]) type="submit" style="width:100%;justify-content:space-between">
+                                    <span>Imprimer : {{ mb_strtolower($m['libelle']) }}</span>
+                                    @if ($code === $conseille)<span style="font-size:11px;font-weight:500">conseillé · {{ $jours }} j</span>@endif
+                                </button>
+                            </form>
+                        @endforeach
+                    </div>
+                    @if (! array_key_exists('mise_en_demeure', $modelesLettres) && $conseille === 'mise_en_demeure')
+                        <p class="discret" style="margin:8px 0 0">Mise en demeure : à demander à votre superviseur.</p>
+                    @endif
+                    @if ($lettres->isNotEmpty())
+                        <p class="discret" style="margin:12px 0 4px">Déjà imprimées :</p>
+                        <ul style="margin:0;padding-left:16px" class="discret">
+                            @foreach ($lettres as $l)
+                                <li>{{ \App\Services\ServiceLettres::MODELES[$l->modele]['libelle'] ?? $l->modele }} · {{ Format::date($l->cree_le) }} · {{ $l->auteur_nom }}</li>
+                            @endforeach
+                        </ul>
+                    @endif
+                </section>
+            @endif
+
             @if ($autresPrets->isNotEmpty())
                 <section class="carte">
                     <h2>Autres prêts du client</h2>
@@ -307,6 +419,7 @@
                         <p style="margin:0 0 8px"><a href="{{ route('dossiers.show', $autre) }}">{{ $autre->numero_pret }}</a>
                             <span class="discret">· {{ Format::ariary($autre->montant_impaye) }} · {{ $autre->estEnCours() ? 'en cours' : 'régularisé' }}</span></p>
                     @endforeach
+                    <p style="margin:4px 0 0"><a href="{{ route('clients.show', $dossier->debiteur) }}">Voir la fiche du client →</a></p>
                 </section>
             @endif
         </div>

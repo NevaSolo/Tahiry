@@ -62,19 +62,32 @@ class DossierController extends Controller
 
         return view('dossiers.fiche', [
             'dossier' => $dossier,
-            'onglet' => $requete->query('onglet') === 'pieces' ? 'pieces' : 'historique',
+            'onglet' => match ($requete->query('onglet')) {
+                'pieces' => 'pieces',
+                'echeancier' => $dossier->avec_echeancier ? 'echeancier' : 'historique',
+                default => 'historique',
+            },
+            'echeances' => $dossier->avec_echeancier ? $dossier->echeances()->get() : collect(),
             'pieces' => $pieces->whereNull('supprime_le')->values(),
             'promesse' => $dossier->promesses()->where('statut', '!=', Promesse::REMPLACEE)->latest('id')->first(),
             'historique' => $this->historique($dossier),
             'agents' => $contexte->peutAffecter() ? Agent::affectables($contexte)->get() : collect(),
             'autresPrets' => $contexte->dossiers()->where('debiteur_id', $dossier->debiteur_id)->whereKeyNot($dossier->id)->get(),
+            // Lettres de relance (lot 3) : modèles permis à cette personne, dernières lettres imprimées
+            'modelesLettres' => \App\Services\ServiceLettres::modelesPermis($contexte),
+            'lettres' => $dossier->lettres()->latest('cree_le')->latest('id')->limit(5)->get(),
+            // Escalade (lot 4) : action proposée selon le retard et les paramètres de l'organisation
+            'actionProposee' => app(\App\Services\Parametres::class)->actionPour($dossier),
             'totalPaye' => $dossier->paiements()->whereNull('annule_le')->sum('montant'),
         ]);
     }
 
-    public function edit(Dossier $dossier, Contexte $contexte): View
+    public function edit(Dossier $dossier, Contexte $contexte): View|RedirectResponse
     {
         $contexte->verifierPortee($dossier);
+        if ($dossier->avec_echeancier) {
+            return redirect()->route('prets.edit', $dossier);
+        }
         abort_unless($contexte->peutModifier($dossier), 403, $dossier->origine === Dossier::ORIGINE_IMPORT
             ? "Ce dossier vient de l'état des impayés importé : il se met à jour au prochain import."
             : 'Votre rôle ne permet pas de modifier ce dossier.');
@@ -85,7 +98,7 @@ class DossierController extends Controller
     public function update(Request $requete, Dossier $dossier, Contexte $contexte): RedirectResponse
     {
         $contexte->verifierPortee($dossier);
-        abort_unless($contexte->peutModifier($dossier), 403, 'Ce dossier ne peut pas être modifié à la main.');
+        abort_unless($contexte->peutModifier($dossier) && ! $dossier->avec_echeancier, 403, 'Ce dossier ne peut pas être modifié à la main.');
 
         $changes = $this->service->modifier($dossier, $this->valider($requete, $contexte, $dossier), $contexte);
 
@@ -173,17 +186,25 @@ class DossierController extends Controller
             $evenements->push(['le' => $a->cree_le, 'genre' => 'affectation', 'titre' => $a->agent_nom ? 'Affecté à '.$a->agent_nom : 'Affectation retirée',
                 'auteur' => $a->par_nom]);
         }
+        foreach ($dossier->lettres()->get() as $l) {
+            $evenements->push(['le' => $l->cree_le, 'genre' => 'lettre', 'titre' => 'Lettre imprimée : '.mb_strtolower(\App\Services\ServiceLettres::MODELES[$l->modele]['libelle'] ?? $l->modele),
+                'texte' => 'Réf. '.$l->reference.' · impayé de '.Format::ariary($l->montant_impaye).' · '.$l->jours_retard.' j de retard', 'auteur' => $l->auteur_nom]);
+        }
         foreach ($dossier->etats()->with('import')->get() as $e) {
             $evenements->push(['le' => $e->cree_le, 'genre' => 'import', 'titre' => 'Import de l\'état des impayés',
                 'texte' => 'Impayé : '.Format::ariary($e->montant_impaye).' · '.$e->jours_retard.' j de retard',
                 'auteur' => $e->import?->auteur_nom]);
         }
         $evenements->push(['le' => $dossier->cree_le, 'genre' => 'creation',
-            'titre' => $dossier->origine === Dossier::ORIGINE_MANUELLE ? 'Dossier créé à la main' : 'Dossier créé par import',
+            'titre' => match (true) {
+                $dossier->avec_echeancier => 'Prêt enregistré avec échéancier : '.Format::ariary((int) $dossier->montant_prete).' sur '.$dossier->duree_mois.' mois',
+                $dossier->origine === Dossier::ORIGINE_MANUELLE => 'Dossier créé à la main',
+                default => 'Dossier créé par import',
+            },
             'auteur' => $dossier->cree_par_nom]);
 
         // À la même seconde, l'ordre d'enregistrement : la création reste en bas
-        $rang = ['creation' => 0, 'import' => 1, 'affectation' => 2, 'modification' => 3, 'paiement' => 4, 'piece' => 5, 'relance' => 6, 'promesse' => 7];
+        $rang = ['creation' => 0, 'import' => 1, 'affectation' => 2, 'modification' => 3, 'paiement' => 4, 'piece' => 5, 'relance' => 6, 'promesse' => 7, 'lettre' => 8];
 
         return $evenements->sortBy([fn ($a, $b) => $b['le'] <=> $a['le'], fn ($a, $b) => $rang[$b['genre']] <=> $rang[$a['genre']]])->values();
     }

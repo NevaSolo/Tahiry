@@ -21,7 +21,7 @@ use Illuminate\Validation\ValidationException;
  */
 class ServiceDossiers
 {
-    public function __construct(private readonly ServicePromesses $promesses) {}
+    public function __construct(private readonly ServicePromesses $promesses, private readonly ServiceEcheancier $echeancier) {}
 
     /** Champs journalisés à la modification d'un dossier créé à la main. */
     private const LIBELLES = [
@@ -29,6 +29,8 @@ class ServiceDossiers
         'agence' => 'Agence', 'produit' => 'Produit', 'date_deblocage' => 'Date de déblocage', 'montant_prete' => 'Montant prêté',
         'capital_restant_du' => 'Capital restant dû', 'impaye_capital' => 'Capital impayé', 'impaye_interets' => 'Intérêts impayés',
         'impaye_penalites' => 'Pénalités', 'montant_impaye' => 'Total impayé', 'date_premier_impaye' => 'Date du premier impayé',
+        'duree_mois' => 'Durée', 'taux_annuel' => 'Taux d’intérêt annuel', 'methode_interets' => 'Calcul des intérêts',
+        'date_premiere_echeance' => 'Première échéance', 'taux_penalite' => 'Taux de pénalité',
     ];
 
     /** Création manuelle : le dossier d'un agent lui est affecté d'office. */
@@ -109,6 +111,19 @@ class ServiceDossiers
     {
         return DB::transaction(function () use ($dossier, $donnees, $contexte) {
             $dossier = Dossier::whereKey($dossier->id)->lockForUpdate()->first();
+            if ($dossier->avec_echeancier) {
+                // Prêt avec échéancier : le paiement est réparti sur les échéances par le recalcul
+                $paiement = Paiement::create([
+                    'dossier_id' => $dossier->id, 'montant' => $donnees['montant'], 'date_paiement' => $donnees['date_paiement'],
+                    'moyen' => $donnees['moyen'], 'reference' => $donnees['reference'] ?: null, 'source' => 'manuel',
+                    'auteur_identifiant' => $contexte->identifiant, 'auteur_nom' => $contexte->nom,
+                ]);
+                $dossier->update(['derniere_action_le' => now()]);
+                $this->echeancier->recalculer($dossier, $contexte->nom);
+                $this->promesses->evaluerDossiers([$dossier->id]);
+
+                return $paiement;
+            }
             $repartition = $dossier->imputer($donnees['montant']);
             $imputation = [];
             foreach (['impaye_penalites', 'impaye_interets', 'impaye_capital'] as $champ) {
@@ -151,6 +166,14 @@ class ServiceDossiers
             }
             $paiement->update(['annule_le' => now(), 'annule_par_nom' => $contexte->nom, 'motif_annulation' => $motif]);
 
+            $dossierPaye = Dossier::find($paiement->dossier_id);
+            if ($dossierPaye?->avec_echeancier) {
+                $dossierPaye->update(['derniere_action_le' => now()]);
+                $this->echeancier->recalculer($dossierPaye, $contexte->nom);
+                $this->promesses->evaluerDossiers([$dossierPaye->id]);
+
+                return;
+            }
             if ($paiement->source !== 'manuel') {
                 // Un paiement constaté à l'import n'a pas modifié les montants (ils viennent du fichier)
                 $this->promesses->evaluerDossiers([$paiement->dossier_id]);

@@ -74,6 +74,27 @@ class Portail
         return $reponse->json('donnees', []);
     }
 
+    /**
+     * Logo de l'organisation de l'utilisateur (GET /api/me/organisation/logo), pour l'en-tête des lettres.
+     *
+     * @return array{type: string, contenu: string}|null null si l'organisation n'a pas de logo ou si le portail ne répond pas
+     */
+    public function logo(string $jetonAcces): ?array
+    {
+        try {
+            $reponse = Http::withToken($jetonAcces)->timeout(5)->get(config('services.portail.url').'/api/me/organisation/logo');
+        } catch (ConnectionException) {
+            return null; // une lettre sans logo vaut mieux qu'une lettre impossible à imprimer
+        }
+
+        $type = strtolower(trim(explode(';', (string) $reponse->header('Content-Type'))[0]));
+        if (! $reponse->successful() || ! in_array($type, ['image/png', 'image/jpeg', 'image/webp'], true)) {
+            return null;
+        }
+
+        return ['type' => $type, 'contenu' => $reponse->body()];
+    }
+
     /** Nom de l'organisation de l'utilisateur, renvoyé par le dernier appel à outils(). */
     public ?string $organisation = null;
 

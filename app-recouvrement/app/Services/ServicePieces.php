@@ -73,6 +73,40 @@ class ServicePieces
         });
     }
 
+    /**
+     * Purge (décision du 03/12/2026) : les pièces d'un dossier régularisé depuis plus de N jours sont effacées ;
+     * la photo d'identité et la CIN du client aussi, quand plus aucun de ses prêts n'est en cours ou récent.
+     * La ligne reste dans l'historique avec le motif. Renvoie le nombre de pièces effacées.
+     */
+    public function purger(?string $organisation = null): int
+    {
+        $jours = (int) config('recouvrement.pieces_conservation_jours');
+        $limite = now()->subDays($jours);
+        $ancien = fn ($q) => $q->where('statut', Dossier::REGULARISE)->where('regularise_le', '<=', $limite);
+        $recent = fn ($q) => $q->where(fn ($r) => $r->where('statut', '!=', Dossier::REGULARISE)->orWhereNull('regularise_le')->orWhere('regularise_le', '>', $limite));
+
+        $pieces = Piece::actives()
+            ->when($organisation, fn ($q) => $q->where('organisation', $organisation))
+            ->where(fn ($q) => $q
+                // Pièce d'un dossier régularisé depuis longtemps
+                ->where(fn ($p) => $p->whereNotNull('dossier_id')->whereHas('dossier', $ancien))
+                // Pièce du client (photo, CIN) : tous ses prêts sont régularisés depuis longtemps
+                ->orWhere(fn ($p) => $p->whereNull('dossier_id')
+                    ->whereHas('debiteur.dossiers')
+                    ->whereDoesntHave('debiteur.dossiers', $recent)));
+
+        $motif = "Purge automatique : conservation de {$jours} jours après la régularisation écoulée";
+        $nombre = 0;
+        $pieces->lazyById(200)->each(function (Piece $piece) use ($motif, &$nombre) {
+            Storage::disk('local')->delete(array_filter([$piece->chemin, $piece->miniature]));
+            $piece->update(['supprime_le' => now(), 'supprime_par_nom' => 'Tahiry (purge automatique)', 'motif_suppression' => $motif,
+                'chemin' => null, 'miniature' => null]);
+            $nombre++;
+        });
+
+        return $nombre;
+    }
+
     public function journaliser(Piece $piece, string $action, Contexte $contexte): void
     {
         ConsultationPiece::create(['piece_id' => $piece->id, 'identifiant' => $contexte->identifiant, 'nom' => $contexte->nom, 'action' => $action]);

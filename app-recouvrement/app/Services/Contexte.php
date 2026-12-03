@@ -34,7 +34,17 @@ final class Contexte
         public readonly ?string $role,
         public readonly ?string $agence,
         public readonly array $agences,
+        /** @var array{adresse?: ?string, telephone?: ?string, email?: ?string, nif?: ?string, stat?: ?string, logo?: bool} */
+        public readonly array $coordonnees = [],
+        /** Langue de l'interface choisie dans le portail : fr ou mg */
+        public readonly string $langue = 'fr',
     ) {}
+
+    /** Paramètre de l'organisation (lot 4), valeur par défaut si l'administrateur ne l'a pas modifié. */
+    public function parametre(string $cle): mixed
+    {
+        return app(Parametres::class)->valeur($this->organisation, $cle);
+    }
 
     public function estAdministrateur(): bool
     {
@@ -71,6 +81,12 @@ final class Contexte
     public function peutAffecter(): bool
     {
         return in_array($this->role, ['administrateur', 'superviseur'], true);
+    }
+
+    /** Rapports et leur export : administrateur, superviseur (ses agences), lecture ; pas les agents (cahier des charges, 2.1). */
+    public function peutVoirRapports(): bool
+    {
+        return in_array($this->role, ['administrateur', 'superviseur', 'lecture'], true);
     }
 
     /** Agences que la personne peut voir et choisir. */

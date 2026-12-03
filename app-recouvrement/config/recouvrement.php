@@ -14,6 +14,19 @@ return [
     // Mémoire que le serveur s'autorise au plus pendant la réduction d'une photo
     'pieces_memoire_max' => '512M',
 
+    // Prêts avec échéancier : taux de pénalité proposé à la saisie (% par mois de retard, calculé au jour près)
+    // et délai de grâce avant que les pénalités ne courent (jours après la date de l'échéance)
+    'echeancier_penalite_defaut' => (float) env('RECOUVREMENT_PENALITE_DEFAUT', 2),
+    'echeancier_jours_grace' => (int) env('RECOUVREMENT_JOURS_GRACE', 0),
+    // Durées proposées dans le formulaire (mois) ; toute durée de 1 à 120 mois est acceptée
+    'echeancier_durees' => [3, 6, 9, 12, 18, 24, 36, 48, 60],
+
+    // Échéances à rappeler au client : « Ma file » montre celles d'aujourd'hui et des N jours suivants
+    'echeances_rappel_jours' => (int) env('RECOUVREMENT_RAPPEL_ECHEANCES', 3),
+
+    // Pièces jointes et photos effacées N jours après la régularisation du dossier (décision du 03/12/2026)
+    'pieces_conservation_jours' => (int) env('RECOUVREMENT_CONSERVATION_PIECES', 90),
+
     // File du jour : un dossier sans action depuis N jours revient dans la file
     'file_sans_action_jours' => 7,
 ];

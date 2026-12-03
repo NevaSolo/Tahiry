@@ -152,7 +152,7 @@ class DossierManuelTest extends TestCase
     {
         $this->connecte('lecture')->get('/dossiers/nouveau')->assertForbidden();
         $this->connecte('lecture')->post('/dossiers', $this->saisie())->assertForbidden();
-        $this->connecte('lecture')->get('/')->assertDontSee('+ Nouveau dossier');
+        $this->connecte('lecture')->get('/impayes')->assertDontSee('+ Nouveau prêt')->assertDontSee('+ Dossier d');
         $this->assertSame(0, Dossier::count());
     }
 }

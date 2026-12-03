@@ -42,9 +42,9 @@ class FileDuJourTest extends TestCase
             ->assertSee('Sans action depuis 12 j')
             ->assertDontSee('Relancé récemment')
             ->assertDontSee('Dossier d&#039;un collègue', false)
-            ->assertSee("Déjà traités aujourd'hui (1)", false)
+            ->assertSee('Déjà traités aujourd’hui (1)', false)
             ->assertSee('4 dossiers à traiter')
-            ->assertSee("1 promesse aujourd'hui", false)
+            ->assertSee('1 promesse aujourd’hui', false)
             ->assertSee('href="tel:', false);
 
         // La promesse a été rompue à l'affichage de la file
@@ -57,7 +57,7 @@ class FileDuJourTest extends TestCase
 
     public function test_file_vide_et_acces(): void
     {
-        $this->connecte('agent', 'Siège', 'sub-rado')->get('/file')->assertOk()->assertSee("Aucun dossier ne vous est affecté pour l'instant.", false);
+        $this->connecte('agent', 'Siège', 'sub-rado')->get('/file')->assertOk()->assertSee('Aucun dossier ne vous est affecté pour l’instant.', false);
         $this->connecte('agent', 'Siège', 'sub-rado')->get('/')->assertSee('Ma file');
         $this->connecte()->get('/')->assertDontSee('>Ma file<', false);
         $this->connecte('lecture')->get('/file')->assertForbidden();

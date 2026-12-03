@@ -27,10 +27,10 @@ class ImpayesTest extends TestCase
 
     public function test_l_administrateur_voit_toute_son_organisation_et_elle_seule(): void
     {
-        $this->connecte()->get('/')->assertOk()
+        $this->connecte()->get('/impayes')->assertOk()
             ->assertSee('Client Siège Rado')->assertSee('Client Siège libre')->assertSee('Client Antsirabe')
             ->assertDontSee('Client autre IMF')
-            ->assertSee('+ Nouveau dossier');
+            ->assertSee('+ Nouveau prêt')->assertSee('+ Dossier d');
 
         $this->connecte()->get("/dossiers/{$this->autreOrganisation->id}")->assertNotFound();
         $this->connecte()->post("/dossiers/{$this->autreOrganisation->id}/relances", ['type' => 'appel', 'resultat' => 'joint'])->assertNotFound();
@@ -38,7 +38,7 @@ class ImpayesTest extends TestCase
 
     public function test_le_superviseur_voit_son_agence(): void
     {
-        $this->connecte('superviseur', 'Agence Antsirabe', 'sub-fara')->get('/')->assertOk()
+        $this->connecte('superviseur', 'Agence Antsirabe', 'sub-fara')->get('/impayes')->assertOk()
             ->assertSee('Client Antsirabe')->assertDontSee('Client Siège Rado')->assertDontSee('Client Siège libre')
             ->assertSee("Dossiers de l'agence Agence Antsirabe", false);
 
@@ -47,7 +47,7 @@ class ImpayesTest extends TestCase
 
     public function test_l_agent_voit_ses_dossiers(): void
     {
-        $this->connecte('agent', 'Siège', 'sub-rado', 'Rado Andriana')->get('/')->assertOk()
+        $this->connecte('agent', 'Siège', 'sub-rado', 'Rado Andriana')->get('/impayes')->assertOk()
             ->assertSee('Client Siège Rado')->assertDontSee('Client Siège libre')->assertDontSee('Client Antsirabe')
             ->assertSee('Vos dossiers');
 
@@ -58,7 +58,7 @@ class ImpayesTest extends TestCase
 
     public function test_un_role_inconnu_ne_voit_rien(): void
     {
-        $this->connecte('role-futur')->get('/')->assertOk()->assertDontSee('Client Siège')->assertDontSee('+ Nouveau dossier');
+        $this->connecte('role-futur')->get('/impayes')->assertOk()->assertDontSee('Client Siège')->assertDontSee('+ Nouveau prêt')->assertDontSee('+ Dossier d');
     }
 
     public function test_filtres(): void
@@ -66,21 +66,21 @@ class ImpayesTest extends TestCase
         $ancien = $this->dossier(['date_premier_impaye' => now()->subDays(200)->toDateString()], ['nom' => 'Client très ancien']);
         $this->siegeLibre->update(['statut' => Dossier::REGULARISE]);
 
-        $this->connecte()->get('/?tranche=180%2B')->assertSee('Client très ancien')->assertDontSee('Client Siège Rado');
-        $this->connecte()->get('/?tranche=31-60')->assertSee('Client Siège Rado')->assertDontSee('Client très ancien');
-        $this->connecte()->get('/?q=antsir')->assertSee('Client Antsirabe')->assertDontSee('Client Siège Rado');
-        $this->connecte()->get('/?q='.$this->siegeRado->numero_pret)->assertSee('Client Siège Rado')->assertDontSee('Client Antsirabe');
-        $this->connecte()->get('/?agence=Agence+Antsirabe')->assertSee('Client Antsirabe')->assertDontSee('Client Siège Rado');
-        $this->connecte()->get('/?agent=aucun')->assertSee('Client Antsirabe')->assertDontSee('Client Siège Rado');
-        $this->connecte()->get('/?agent=sub-rado')->assertSee('Client Siège Rado')->assertDontSee('Client Antsirabe');
+        $this->connecte()->get('/impayes?tranche=180%2B')->assertSee('Client très ancien')->assertDontSee('Client Siège Rado');
+        $this->connecte()->get('/impayes?tranche=31-60')->assertSee('Client Siège Rado')->assertDontSee('Client très ancien');
+        $this->connecte()->get('/impayes?q=antsir')->assertSee('Client Antsirabe')->assertDontSee('Client Siège Rado');
+        $this->connecte()->get('/impayes?q='.$this->siegeRado->numero_pret)->assertSee('Client Siège Rado')->assertDontSee('Client Antsirabe');
+        $this->connecte()->get('/impayes?agence=Agence+Antsirabe')->assertSee('Client Antsirabe')->assertDontSee('Client Siège Rado');
+        $this->connecte()->get('/impayes?agent=aucun')->assertSee('Client Antsirabe')->assertDontSee('Client Siège Rado');
+        $this->connecte()->get('/impayes?agent=sub-rado')->assertSee('Client Siège Rado')->assertDontSee('Client Antsirabe');
         // Les régularisés sortent de la liste par défaut
-        $this->connecte()->get('/')->assertDontSee('Client Siège libre');
-        $this->connecte()->get('/?statut=regularise')->assertSee('Client Siège libre')->assertDontSee('Client Antsirabe');
+        $this->connecte()->get('/impayes')->assertDontSee('Client Siège libre');
+        $this->connecte()->get('/impayes?statut=regularise')->assertSee('Client Siège libre')->assertDontSee('Client Antsirabe');
 
         $this->siegeRado->update(['derniere_action_le' => now()->subDays(2)]);
-        $this->connecte()->get('/?sans_action=7')->assertDontSee('Client Siège Rado')->assertSee('Client Antsirabe');
+        $this->connecte()->get('/impayes?sans_action=7')->assertDontSee('Client Siège Rado')->assertSee('Client Antsirabe');
 
-        $this->connecte()->get('/?tranche=inexistante')->assertSessionHasErrors('tranche');
+        $this->connecte()->get('/impayes?tranche=inexistante')->assertSessionHasErrors('tranche');
         $this->assertTrue((bool) $ancien);
     }
 
@@ -90,36 +90,40 @@ class ImpayesTest extends TestCase
         $this->dossier(['montant_impaye' => 5000000, 'date_premier_impaye' => now()->subDays(10)->toDateString()], ['nom' => 'Gros récent']);
         $this->dossier(['montant_impaye' => 100000, 'date_premier_impaye' => now()->subDays(300)->toDateString()], ['nom' => 'Petit ancien']);
 
-        $this->connecte()->get('/')->assertSeeInOrder(['Gros récent', 'Petit ancien', 'Client Siège Rado']);
-        $this->connecte()->get('/?tri=retard')->assertSeeInOrder(['Petit ancien', 'Client Siège Rado', 'Gros récent']);
-        $this->connecte()->get('/?tri=montant')->assertSeeInOrder(['Gros récent', 'Client Siège Rado', 'Petit ancien']);
+        $this->connecte()->get('/impayes')->assertSeeInOrder(['Gros récent', 'Petit ancien', 'Client Siège Rado']);
+        $this->connecte()->get('/impayes?tri=retard')->assertSeeInOrder(['Petit ancien', 'Client Siège Rado', 'Gros récent']);
+        $this->connecte()->get('/impayes?tri=montant')->assertSeeInOrder(['Gros récent', 'Client Siège Rado', 'Petit ancien']);
     }
 
     public function test_indicateurs(): void
     {
-        $this->connecte()->get('/')
+        $this->connecte()->get('/impayes')
             ->assertSee('Dossiers en cours')
             ->assertSee("1\u{202F}500\u{202F}000\u{00A0}Ar", false); // 3 dossiers × 500 000, hors autre organisation
     }
 
-    public function test_export_csv_dans_la_portee(): void
+    public function test_export_excel_dans_la_portee(): void
     {
-        $csv = $this->connecte('superviseur', 'Siège', 'sub-fara')->get('/impayes/export')->assertOk()
-            ->assertHeader('Content-Type', 'text/csv; charset=UTF-8')
-            ->streamedContent();
+        $reponse = $this->connecte('superviseur', 'Siège', 'sub-fara')->get('/impayes/export')->assertOk()
+            ->assertHeader('Content-Type', \App\Support\ClasseurXlsx::TYPE_MIME);
 
-        $this->assertStringStartsWith("\xEF\xBB\xBF\"N° de prêt\";", $csv);
-        $this->assertStringContainsString('Client Siège Rado', $csv);
-        $this->assertStringContainsString(';500000;', $csv);
-        $this->assertStringNotContainsString('Client Antsirabe', $csv);
-        $this->assertStringNotContainsString('Client autre IMF', $csv);
+        $zip = new \ZipArchive;
+        $zip->open($reponse->getFile()->getPathname());
+        $feuille = $zip->getFromName('xl/worksheets/sheet1.xml');
+        $zip->close();
+
+        $this->assertStringContainsString('<t>N° de prêt</t>', $feuille);
+        $this->assertStringContainsString('Client Siège Rado', $feuille);
+        $this->assertStringContainsString('<v>500000</v>', $feuille);
+        $this->assertStringNotContainsString('Client Antsirabe', $feuille);
+        $this->assertStringNotContainsString('Client autre IMF', $feuille);
     }
 
     public function test_liste_vide(): void
     {
         Dossier::query()->delete();
 
-        $this->connecte()->get('/')->assertSee('Aucun dossier en impayé.')->assertSee("Importez l'état des impayés", false);
-        $this->connecte('agent', 'Siège', 'sub-rado')->get('/')->assertSee("Aucun dossier ne vous est affecté pour l'instant.", false);
+        $this->connecte()->get('/impayes')->assertSee('Aucun dossier en impayé.')->assertSee("Importez l'état des impayés", false);
+        $this->connecte('agent', 'Siège', 'sub-rado')->get('/impayes')->assertSee("Aucun dossier ne vous est affecté pour l'instant.", false);
     }
 }

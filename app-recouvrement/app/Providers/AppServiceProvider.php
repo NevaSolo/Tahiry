@@ -13,7 +13,8 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        //
+        // Paramètres de l'organisation : lus une fois par requête ou par commande
+        $this->app->scoped(\App\Services\Parametres::class);
     }
 
     public function boot(): void

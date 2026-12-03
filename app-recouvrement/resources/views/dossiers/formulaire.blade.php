@@ -23,7 +23,7 @@
     <div class="titre-page">
         <div>
             <p class="discret" style="margin:0 0 4px">
-                <a href="{{ $modification ? route('dossiers.show', $dossier) : route('accueil') }}">← {{ $modification ? 'Retour au dossier' : 'Impayés' }}</a>
+                <a href="{{ $modification ? route('dossiers.show', $dossier) : route('impayes') }}">← {{ $modification ? 'Retour au dossier' : 'Impayés' }}</a>
             </p>
             <h1>{{ $modification ? 'Modifier le dossier '.$dossier->numero_pret : 'Nouveau dossier' }}</h1>
             <p class="sous-titre">
@@ -118,7 +118,7 @@
 
         <div class="actions">
             <button type="submit" class="bouton outil">{{ $modification ? 'Enregistrer les modifications' : 'Créer le dossier' }}</button>
-            <a class="bouton secondaire" href="{{ $modification ? route('dossiers.show', $dossier) : route('accueil') }}">Annuler</a>
+            <a class="bouton secondaire" href="{{ $modification ? route('dossiers.show', $dossier) : route('impayes') }}">Annuler</a>
         </div>
     </form>
 @endsection

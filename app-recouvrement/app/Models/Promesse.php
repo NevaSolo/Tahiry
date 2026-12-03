@@ -48,7 +48,7 @@ class Promesse extends Model
     /** Dernier jour où un paiement compte encore pour cette promesse. */
     public function limite(): CarbonImmutable
     {
-        return $this->echeance->addDays(config('recouvrement.tolerance_promesses'));
+        return $this->echeance->addDays(app(\App\Services\Parametres::class)->entier($this->dossier?->organisation, 'tolerance_promesses'));
     }
 
     /** Libellé affiché : « Aujourd'hui » et « En retard » pour les promesses en cours. */

@@ -89,11 +89,15 @@ abstract class TestCase extends BaseTestCase
                 'id' => 1, 'prenom' => 'Hery', 'nom' => 'Rakoto', 'email' => 'hery@exemple.mg', 'rolePortail' => 'admin_organisation',
                 'organisation' => ['code' => 'imf-fanilo', 'nom' => 'IMF Fanilo', 'fuseauHoraire' => 'Indian/Antananarivo', 'agences' => self::AGENCES],
                 'agence' => $this->portailSimule['agence'],
+                'langue' => $this->langue,
             ]]),
         ]);
     }
 
     private array $portailSimule = [];
+
+    /** Langue de la personne connectée, renvoyée par le portail simulé (fr ou mg). */
+    protected string $langue = 'fr';
 
     private bool $portailEnPlace = false;
 

@@ -36,6 +36,11 @@ class Piece extends Model
         return $this->belongsTo(Dossier::class);
     }
 
+    public function debiteur(): BelongsTo
+    {
+        return $this->belongsTo(Debiteur::class);
+    }
+
     public function relance(): BelongsTo
     {
         return $this->belongsTo(Relance::class);

@@ -53,17 +53,22 @@ class ActionsDossierController extends Controller
     public function paiement(Request $requete, Dossier $dossier, Contexte $contexte): RedirectResponse
     {
         $this->autoriser($dossier, $contexte);
-        abort_unless($dossier->estEnCours(), 422, 'Ce dossier est régularisé.');
+        // Prêt avec échéancier : paiement possible tant qu'il n'est pas soldé (y compris par avance), jusqu'au reste à payer
+        $plafond = $dossier->avec_echeancier ? \App\Services\ServiceEcheancier::resteAPayer($dossier) : (int) $dossier->montant_impaye;
+        abort_unless($dossier->avec_echeancier ? $dossier->statut !== Dossier::REGULARISE : $dossier->estEnCours(), 422,
+            $dossier->avec_echeancier ? 'Ce prêt est entièrement remboursé.' : 'Ce dossier est régularisé.');
         $this->lireMontants($requete, ['montant']);
 
         $donnees = $requete->validate([
-            'montant' => ['required', 'integer', 'min:1', 'max:'.$dossier->montant_impaye],
+            'montant' => ['required', 'integer', 'min:1', 'max:'.$plafond],
             'date_paiement' => ['required', 'date', 'before_or_equal:today'],
             'moyen' => ['required', Rule::in(array_keys(Paiement::MOYENS))],
             'reference' => ['nullable', 'string', 'max:60'],
             'recu' => ['nullable', ...PieceController::regleFichier()],
         ], PieceController::messagesFichier('recu') + [
-            'montant.max' => 'Le montant dépasse l\'impayé du dossier ('.Format::ariary($dossier->montant_impaye).').',
+            'montant.max' => $dossier->avec_echeancier
+                ? 'Le montant dépasse le reste à payer sur le prêt ('.Format::ariary($plafond).').'
+                : 'Le montant dépasse l\'impayé du dossier ('.Format::ariary($dossier->montant_impaye).').',
             'montant.integer' => 'Montant illisible : saisissez un nombre en Ariary.',
             'date_paiement.before_or_equal' => 'La date de paiement ne peut pas être dans le futur.',
         ], ['date_paiement' => 'date du paiement', 'moyen' => 'moyen de paiement']);
@@ -98,6 +103,7 @@ class ActionsDossierController extends Controller
     {
         $this->autoriser($dossier, $contexte);
         abort_unless($dossier->estEnCours(), 422, 'Ce dossier est déjà régularisé.');
+        abort_if($dossier->avec_echeancier, 422, 'Un prêt avec échéancier se solde par ses paiements : son statut est calculé.');
         abort_if($contexte->estAgent() && $dossier->origine === Dossier::ORIGINE_IMPORT, 403,
             'Un dossier importé est régularisé par le prochain import, ou par un superviseur.');
 

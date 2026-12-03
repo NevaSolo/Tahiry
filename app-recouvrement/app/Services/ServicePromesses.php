@@ -28,7 +28,9 @@ class ServicePromesses
     {
         $requete = Promesse::where('statut', Promesse::EN_COURS)
             ->when($organisation, fn (Builder $q) => $q->whereHas('dossier', fn ($d) => $d->where('organisation', $organisation)))
-            ->when($seulementEchues, fn (Builder $q) => $q->where('echeance', '<', CarbonImmutable::today()->subDays(config('recouvrement.tolerance_promesses'))->toDateString()));
+            // Tolérance propre à chaque organisation : on retient toute promesse dont la date est passée, la limite exacte
+            // (date + tolérance de l'organisation) est appliquée par evaluer()
+            ->when($seulementEchues, fn (Builder $q) => $q->where('echeance', '<', CarbonImmutable::today()->toDateString()));
 
         return $this->evaluer($requete);
     }
@@ -39,7 +41,7 @@ class ServicePromesses
         $changes = 0;
 
         // lazyById : sûr même si la mise à jour fait sortir la promesse du filtre
-        $requete->lazyById(200)->each(function (Promesse $promesse) use ($aujourdhui, &$changes) {
+        $requete->with('dossier:id,organisation')->lazyById(200)->each(function (Promesse $promesse) use ($aujourdhui, &$changes) {
             $paye = (int) Paiement::where('dossier_id', $promesse->dossier_id)
                 ->whereNull('annule_le')
                 ->whereBetween('date_paiement', [$promesse->cree_le->toDateString(), $promesse->limite()->toDateString()])

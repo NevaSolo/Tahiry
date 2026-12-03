@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="{{ app()->getLocale() }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -25,6 +25,7 @@
         .onglets a { color: var(--texte); font-weight: 500; padding: 19px 0; }
         .onglets a:hover { color: var(--encre); text-decoration: none; }
         .onglets .actif { color: var(--outil); font-weight: 600; box-shadow: inset 0 -2px 0 var(--outil); }
+        .onglets .compte-onglet { display: inline-block; min-width: 18px; margin-left: 4px; padding: 0 5px; border-radius: 999px; background: var(--outil); color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; }
         .droite { margin-left: auto; display: flex; align-items: center; gap: 14px; }
         .avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--primaire); font-size: 12px; }
         .bouton-lien { border: 0; background: none; padding: 0; font: inherit; font-size: 13px; font-weight: 600; color: var(--secondaire); cursor: pointer; }
@@ -112,18 +113,31 @@
 @endphp
 
 <header class="entete">
-    <a href="{{ route('accueil') }}" class="icone" style="width:30px;height:30px;border-radius:8px;background:var(--outil);font-size:12px;color:#fff" aria-label="Recouvrement : accueil">RC</a>
-    <div class="nom-outil"><strong>Recouvrement</strong><span>par Tahiry</span></div>
+    <a href="{{ route('accueil') }}" class="icone" style="width:30px;height:30px;border-radius:8px;background:var(--outil);font-size:12px;color:#fff" aria-label="{{ __('Recouvrement : accueil') }}">RC</a>
+    <div class="nom-outil"><strong>{{ __('Recouvrement') }}</strong><span>{{ __('par Tahiry') }}</span></div>
 
     @isset($contexte)
-        <nav class="onglets" aria-label="Sections de l'outil">
+        <nav class="onglets" aria-label="{{ __('Sections de l’outil') }}">
+            <a href="{{ route('accueil') }}" @class(['actif' => request()->routeIs('accueil')])>{{ __('Tableau de bord') }}</a>
             @if ($contexte->aUneFile())
-                <a href="{{ route('file') }}" @class(['actif' => request()->routeIs('file')])>Ma file</a>
+                <a href="{{ route('file') }}" @class(['actif' => request()->routeIs('file')])>{{ __('Ma file') }}</a>
             @endif
-            <a href="{{ route('accueil') }}" @class(['actif' => request()->routeIs('accueil', 'dossiers.*')])>Impayés</a>
-            <a href="{{ route('promesses') }}" @class(['actif' => request()->routeIs('promesses')])>Promesses</a>
+            <a href="{{ route('impayes') }}" @class(['actif' => request()->routeIs('impayes', 'dossiers.*')])>{{ __('Impayés') }}</a>
+            <a href="{{ route('clients') }}" @class(['actif' => request()->routeIs('clients', 'clients.*')])>{{ __('Clients') }}</a>
+            @if (\App\Services\ServiceEcheancier::organisationConcernee($contexte->organisation))
+                {{-- Pastille : échéances à encaisser aujourd'hui dans la portée de la personne --}}
+                @php $echeancesDuJour = \App\Services\ServiceEcheancier::echeances($contexte, today()->toImmutable(), today()->toImmutable())->count(); @endphp
+                <a href="{{ route('echeances') }}" @class(['actif' => request()->routeIs('echeances')]) @if ($echeancesDuJour) title="{{ __(':n échéance(s) à encaisser aujourd’hui', ['n' => $echeancesDuJour]) }}" @endif>{{ __('Échéances') }} @if ($echeancesDuJour)<span class="compte-onglet">{{ $echeancesDuJour }}</span>@endif</a>
+            @endif
+            <a href="{{ route('promesses') }}" @class(['actif' => request()->routeIs('promesses')])>{{ __('Promesses') }}</a>
+            @if ($contexte->peutVoirRapports())
+                <a href="{{ route('rapports') }}" @class(['actif' => request()->routeIs('rapports')])>{{ __('Rapports') }}</a>
+            @endif
             @if ($contexte->peutImporter())
-                <a href="{{ route('imports.index') }}" @class(['actif' => request()->routeIs('imports.*')])>Imports</a>
+                <a href="{{ route('imports.index') }}" @class(['actif' => request()->routeIs('imports.*')])>{{ __('Imports') }}</a>
+            @endif
+            @if ($contexte->estAdministrateur())
+                <a href="{{ route('parametres') }}" @class(['actif' => request()->routeIs('parametres*')])>{{ __('Paramètres') }}</a>
             @endif
         </nav>
     @endisset
@@ -141,9 +155,9 @@
         @if ($u)
             <form method="POST" action="{{ route('deconnexion') }}">
                 @csrf
-                <button type="submit" class="bouton-lien">Se déconnecter</button>
+                <button type="submit" class="bouton-lien">{{ __('Se déconnecter') }}</button>
             </form>
-            <span class="icone avatar" title="{{ $u['nom'] }}@isset($contexte) · {{ $contexte->libelleRole() }}@if ($contexte->agence) · {{ $contexte->agence }}@endif @endisset">{{ $initiales }}</span>
+            <span class="icone avatar" title="{{ $u['nom'] }}@isset($contexte) · {{ __($contexte->libelleRole()) }}@if ($contexte->agence) · {{ $contexte->agence }}@endif @endisset">{{ $initiales }}</span>
         @endif
     </div>
 </header>
