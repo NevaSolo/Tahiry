@@ -4,7 +4,7 @@ import Icone from '../../Components/Icone';
 import Pagination from '../../Components/Pagination';
 import { ChampPiece, imageCollee, StatutSupport } from '../../Components/support/Fil';
 import LayoutPortail from '../../Layouts/LayoutPortail';
-import { ilYa } from '../../lib/format';
+import { ilYa, suggererArticles } from '../../lib/format';
 import { useTraduction } from '../../lib/traduction';
 
 const styleSaisie = 'w-full rounded-champ border bg-white px-3 text-sm text-encre focus:outline-none';
@@ -41,7 +41,7 @@ export function Contacts({ contact }) {
     );
 }
 
-function ModaleDemande({ categories, outils, contraintes, onFermer }) {
+function ModaleDemande({ categories, outils, contraintes, articles = [], onFermer }) {
     const t = useTraduction();
     const { data, setData, post, processing, errors, progress } = useForm({
         categorie: '',
@@ -109,6 +109,7 @@ function ModaleDemande({ categories, outils, contraintes, onFermer }) {
                         <label htmlFor="su-sujet" className="block text-xs font-semibold text-texte">{t('Sujet')}</label>
                         <input id="su-sujet" className={`mt-1 h-10 ${styleSaisie} ${bordure(errors.sujet)}`} value={data.sujet} maxLength={150} onChange={(e) => setData('sujet', e.target.value)} placeholder={t('Ex. Impossible d’exporter la liste des impayés')} />
                         {errors.sujet && <p className="mt-1 text-xs font-medium text-erreur">{errors.sujet}</p>}
+                        <SuggestionsAide articles={articles} recherche={data.sujet} />
                     </div>
 
                     <div>
@@ -157,7 +158,27 @@ function ModaleDemande({ categories, outils, contraintes, onFermer }) {
 }
 
 /** Assistance (F-41) : demandes de l'utilisateur (ou de toute l'organisation pour un administrateur). */
-export default function Support({ tickets, voitTouteLOrganisation, contact, categories, outils, contraintesPiece }) {
+/** Articles d'aide qui répondent peut-être déjà à la question (F-42), proposés pendant la saisie du sujet. */
+function SuggestionsAide({ articles, recherche }) {
+    const t = useTraduction();
+    const suggestions = suggererArticles(articles, recherche);
+    if (suggestions.length === 0) return null;
+
+    return (
+        <div className="mt-2 rounded-champ border border-info/30 bg-info-clair/60 px-3 py-2.5" aria-live="polite">
+            <p className="text-xs font-semibold text-info">{t('Ces articles répondent peut-être à votre question :')}</p>
+            <ul className="mt-1 space-y-1">
+                {suggestions.map((a) => (
+                    <li key={a.slug}>
+                        <a href={`/aide/${a.slug}`} target="_blank" rel="noopener" className="text-sm font-medium text-primaire hover:underline">{a.titre} ↗</a>
+                    </li>
+                ))}
+            </ul>
+        </div>
+    );
+}
+
+export default function Support({ tickets, voitTouteLOrganisation, contact, categories, outils, contraintesPiece, articles }) {
     const [nouvelle, setNouvelle] = useState(false);
     const fermer = useCallback(() => setNouvelle(false), []);
     const t = useTraduction();
@@ -213,7 +234,7 @@ export default function Support({ tickets, voitTouteLOrganisation, contact, cate
                     <Contacts contact={contact} />
                 </div>
             </div>
-            {nouvelle && <ModaleDemande categories={categories} outils={outils} contraintes={contraintesPiece} onFermer={fermer} />}
+            {nouvelle && <ModaleDemande categories={categories} outils={outils} contraintes={contraintesPiece} articles={articles} onFermer={fermer} />}
         </LayoutPortail>
     );
 }

@@ -77,3 +77,54 @@ export function jusqua(finIso, langue = 'fr') {
     }
     return aujourdhui ? `jusqu’à ${heure(finIso)}` : `jusqu’au ${jour} à ${heure(finIso)}`;
 }
+
+/** Texte comparable pour une recherche : minuscules, sans accents. */
+export function normaliser(texte) {
+    return String(texte ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+}
+
+/** Articles d'aide correspondant à une recherche : chaque mot doit apparaître (titre, résumé ou contenu). */
+export function chercherArticles(articles, recherche) {
+    const mots = normaliser(recherche).split(/\s+/).filter((m) => m.length >= 2);
+    if (mots.length === 0) return articles;
+    return articles
+        .map((a) => {
+            const titre = normaliser(a.titre);
+            const tout = `${titre} ${normaliser(a.resume)} ${normaliser(a.recherche)} ${normaliser(a.outil)}`;
+            if (!mots.every((m) => tout.includes(m))) return null;
+            // Les mots trouvés dans le titre font remonter l'article
+            return { ...a, score: mots.filter((m) => titre.includes(m)).length };
+        })
+        .filter(Boolean)
+        .sort((x, y) => y.score - x.score);
+}
+
+/** Petits mots ignorés par les suggestions (une phrase tapée naturellement : « Comment importer mes utilisateurs ? »). */
+const MOTS_VIDES = new Set([
+    'comment', 'pourquoi', 'quand', 'quel', 'quelle', 'quels', 'quelles', 'pour', 'avec', 'dans', 'sans', 'sur', 'sous', 'mon', 'mes', 'mais',
+    'une', 'des', 'les', 'est', 'sont', 'pas', 'plus', 'faire', 'peux', 'peut', 'veux', 'impossible', 'probleme', 'besoin', 'aide', 'bonjour',
+    'ahoana', 'inona', 'aiza', 'misy', 'tsy', 'ary', 'amin', 'ilay', 'ireo', 'izay', 'mba',
+]);
+
+/**
+ * Articles d'aide en rapport avec une phrase (suggestions du Support) : chaque mot significatif trouvé rapporte des points,
+ * davantage dans le titre ; un article est proposé dès qu'il est nettement pertinent, sans exiger tous les mots.
+ */
+export function suggererArticles(articles, phrase, nombre = 3) {
+    const mots = [...new Set(normaliser(phrase).split(/[^a-z0-9]+/))].filter((m) => m.length >= 4 && !MOTS_VIDES.has(m));
+    if (mots.length === 0) return [];
+    // Racine courte : « importer », « importe », « import » se rejoignent
+    const racines = mots.map((m) => (m.length > 6 ? m.slice(0, m.length - 2) : m));
+
+    return articles
+        .map((a) => {
+            const titre = normaliser(a.titre);
+            const resume = normaliser(a.resume);
+            const contenu = normaliser(a.recherche);
+            const score = racines.reduce((total, r) => total + (titre.includes(r) ? 3 : resume.includes(r) ? 2 : contenu.includes(r) ? 1 : 0), 0);
+            return { ...a, score };
+        })
+        .filter((a) => a.score >= 3)
+        .sort((x, y) => y.score - x.score)
+        .slice(0, nombre);
+}

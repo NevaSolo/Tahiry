@@ -21,6 +21,7 @@ function entreesMenu(utilisateur, espace, backOffice, t) {
             { libelle: t('Support'), icone: 'aide', href: '/admin/support', pastille: backOffice?.supportEnAttente },
             { libelle: t('Catalogue'), icone: 'parametres', href: '/admin/catalogue' },
             { libelle: t('Annonces'), icone: 'cloche', href: '/admin/annonces' },
+            { libelle: t('Aide en ligne'), icone: 'journal', href: '/admin/aide' },
             { libelle: t('Supervision'), icone: 'alerte', href: '/admin/supervision' },
             { libelle: t('Webhooks'), icone: 'journal', href: '/admin/webhooks' },
             { libelle: t('Retour au portail'), icone: 'accueil', href: '/', separe: true },
@@ -38,6 +39,7 @@ function entreesMenu(utilisateur, espace, backOffice, t) {
         { libelle: t('Abonnements'), icone: 'abonnement', href: '/abonnements', visible: facturation },
         { libelle: t('Facturation'), icone: 'facture', href: '/factures', visible: facturation },
         { libelle: t("Journal d'audit"), icone: 'journal', href: '/journal', visible: admin },
+        { libelle: t('Aide'), icone: 'recherche', href: '/aide', visible: true },
         { libelle: t('Support'), icone: 'aide', href: '/support', visible: true },
         { libelle: t('Paramètres'), icone: 'parametres', href: '/parametres', visible: admin },
     ].filter((e) => e.visible !== false);

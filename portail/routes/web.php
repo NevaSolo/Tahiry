@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AbonnementController;
+use App\Http\Controllers\AideController;
 use App\Http\Controllers\Admin;
 use App\Http\Controllers\Auth\ConnexionKeycloakController;
 use App\Http\Controllers\DemandeAbonnementController;
@@ -77,6 +78,11 @@ Route::middleware(['auth', 'compte.actif'])->group(function () {
     Route::get('/notifications/{notification}', [NotificationController::class, 'ouvrir'])->whereNumber('notification')->name('notifications.ouvrir');
 
     // Assistance (F-41) : chacun ses demandes, l'administrateur toutes celles de l'organisation
+    // Aide en ligne (F-42)
+    Route::get('/aide', [AideController::class, 'index'])->name('aide.index');
+    Route::get('/aide/{slug}', [AideController::class, 'show'])->where('slug', '[a-z0-9-]+')->name('aide.show');
+    Route::post('/aide/{slug}/vote', [AideController::class, 'voter'])->where('slug', '[a-z0-9-]+')->middleware('throttle:30,1')->name('aide.voter');
+
     Route::get('/support', [SupportController::class, 'index'])->name('support.index');
     Route::post('/support', [SupportController::class, 'store'])->middleware('throttle:10,1')->name('support.store');
     Route::get('/support/{ticket}', [SupportController::class, 'show'])->whereNumber('ticket')->name('support.show');
@@ -146,6 +152,11 @@ Route::middleware(['auth', 'compte.actif'])->group(function () {
         Route::get('/support', [Admin\SupportController::class, 'index'])->name('support.index');
         Route::get('/supervision', [Admin\SupervisionController::class, 'index'])->name('supervision.index');
         Route::get('/annonces', [Admin\AnnonceController::class, 'index'])->name('annonces.index');
+        Route::get('/aide', [Admin\AideController::class, 'index'])->name('aide.index');
+        Route::post('/aide', [Admin\AideController::class, 'store'])->name('aide.store');
+        Route::post('/aide/apercu', [Admin\AideController::class, 'apercu'])->middleware('throttle:120,1')->name('aide.apercu');
+        Route::patch('/aide/{article}', [Admin\AideController::class, 'update'])->name('aide.update');
+        Route::delete('/aide/{article}', [Admin\AideController::class, 'destroy'])->name('aide.destroy');
         Route::post('/annonces', [Admin\AnnonceController::class, 'store'])->name('annonces.store');
         Route::patch('/annonces/{annonce}', [Admin\AnnonceController::class, 'update'])->name('annonces.update');
         Route::post('/annonces/{annonce}/retirer', [Admin\AnnonceController::class, 'retirer'])->name('annonces.retirer');

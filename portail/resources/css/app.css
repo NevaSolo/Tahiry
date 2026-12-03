@@ -64,3 +64,19 @@
         font-variant-numeric: tabular-nums;
     }
 }
+
+/* Contenu des articles d'aide (F-42) : Markdown rendu par le serveur */
+@layer components {
+    .contenu-article { @apply text-[15px] leading-7 text-texte; }
+    .contenu-article > * + * { @apply mt-4; }
+    .contenu-article h1, .contenu-article h2 { @apply mt-8 text-lg font-bold text-encre; }
+    .contenu-article h3 { @apply mt-6 text-base font-bold text-encre; }
+    .contenu-article ul { @apply list-disc space-y-1.5 pl-6; }
+    .contenu-article ol { @apply list-decimal space-y-1.5 pl-6; }
+    .contenu-article a { @apply font-semibold text-primaire underline underline-offset-2; }
+    .contenu-article strong { @apply font-semibold text-encre; }
+    .contenu-article code { @apply rounded bg-fond px-1.5 py-0.5 font-mono text-[13px] text-encre; }
+    .contenu-article blockquote { @apply border-l-4 border-primaire bg-primaire-clair/40 px-4 py-2; }
+    .contenu-article table { @apply w-full text-sm; }
+    .contenu-article th, .contenu-article td { @apply border border-bordure px-3 py-2 text-left; }
+}

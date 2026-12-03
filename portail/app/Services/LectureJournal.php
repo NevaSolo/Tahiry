@@ -46,6 +46,9 @@ class LectureJournal
         'outil_cree' => ['Outil ajouté au catalogue', 'administration'],
         'maintenance_planifiee' => ['Maintenance planifiée', 'administration'],
         'annonce_publiee' => ['Annonce publiée', 'administration'],
+        'article_aide_cree' => ['Article d’aide créé', 'administration'],
+        'article_aide_modifie' => ['Article d’aide modifié', 'administration'],
+        'article_aide_supprime' => ['Article d’aide supprimé', 'administration'],
         'annonce_modifiee' => ['Annonce modifiée', 'administration'],
         'annonce_retiree' => ['Annonce retirée', 'administration'],
         'maintenance_annulee' => ['Maintenance annulée', 'administration'],
@@ -180,7 +183,7 @@ class LectureJournal
             'agence_modifiee' => trim(($avant['nom'] ?? '').' → '.($apres['nom'] ?? '')),
             'maintenance_planifiee' => isset($apres['debut_le']) ? ($apres['outil'] ?? '').' : du '.\Illuminate\Support\Carbon::parse($apres['debut_le'])->format('d/m/Y H:i').' au '.\Illuminate\Support\Carbon::parse($apres['fin_le'])->format('d/m/Y H:i') : null,
             'maintenance_annulee' => $apres['outil'] ?? null,
-            'annonce_publiee', 'annonce_modifiee', 'annonce_retiree' => $apres['titre'] ?? null,
+            'annonce_publiee', 'annonce_modifiee', 'annonce_retiree', 'article_aide_cree', 'article_aide_modifie', 'article_aide_supprime' => $apres['titre'] ?? null,
             'webhooks_relances' => ($apres['nombre'] ?? 0).' envoi(s)',
             'demande_suivie' => ($avant['statut'] ?? null) !== ($apres['statut'] ?? null)
                 ? 'Statut : '.(self::STATUTS_DEMANDE[$avant['statut'] ?? ''] ?? ($avant['statut'] ?? '?')).' → '.(self::STATUTS_DEMANDE[$apres['statut'] ?? ''] ?? ($apres['statut'] ?? '?'))

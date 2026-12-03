@@ -11,6 +11,9 @@ class DatabaseSeeder extends Seeder
         // Catalogue : nécessaire dans tous les environnements
         $this->call(CatalogueSeeder::class);
 
+        // Aide en ligne : articles de départ (jamais écrasés une fois modifiés)
+        $this->call(AideSeeder::class);
+
         // Données fictives : uniquement en développement et en test
         if (app()->environment(['local', 'testing'])) {
             $this->call(DemoSeeder::class);

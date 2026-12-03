@@ -31,6 +31,8 @@ class SupportController extends Controller
             'voitTouteLOrganisation' => $u->estAdminOrganisation(),
             'contact' => self::contact(),
             'categories' => array_map(__(...), TicketSupport::CATEGORIES),
+            // Articles d'aide proposés pendant la rédaction d'une demande (F-42)
+            'articles' => AideController::articlesPublies($u->langue ?? 'fr'),
             'outils' => OutilsSouscrits::pour($u->organisation)->map(fn (Outil $o) => ['id' => $o->id, 'nom' => $o->nom])->values(),
             'contraintesPiece' => ['types' => GererTickets::TYPES_PIECES, 'tailleMaxKo' => GererTickets::tailleMaxKo()],
         ]);

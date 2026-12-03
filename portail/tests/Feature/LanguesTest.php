@@ -187,7 +187,7 @@ class LanguesTest extends TestCase
         preg_match_all("/:\s*'([^']+)'/u", $moyens[1], $m);
         array_push($libelles, ...$m[1]);
         // Libellés de l'équipe (Fil.jsx) et catégories de support envoyées par le serveur
-        array_push($libelles, 'À traiter', 'Attente client', config('tahiry.support.horaires'), ...array_values(\App\Models\TicketSupport::CATEGORIES));
+        array_push($libelles, 'À traiter', 'Attente client', config('tahiry.support.horaires'), ...array_values(\App\Models\TicketSupport::CATEGORIES), ...array_values(\App\Models\ArticleAide::CATEGORIES));
 
         // Messages des demandes d'évolution d'abonnement (une phrase par type, passée à __() par variable)
         $messages = (new \ReflectionClassConstant(\App\Http\Controllers\DemandeAbonnementController::class, 'MESSAGES'))->getValue();
