@@ -86,7 +86,26 @@ class ApiMoiTest extends TestCase
             ->assertJsonPath('donnees.email', 'hery@exemple.mg')
             ->assertJsonPath('donnees.organisation.code', 'imf-fanilo')
             ->assertJsonPath('donnees.organisation.agences', ['Agence Antsirabe', 'Siège'])
+            ->assertJsonPath('donnees.organisation.adresse', \App\Models\Organisation::where('code', 'imf-fanilo')->value('adresse'))
+            ->assertJsonPath('donnees.organisation.logo', false)
+            ->assertJsonStructure(['donnees' => ['organisation' => ['telephone', 'email', 'nif', 'stat']]])
             ->assertJsonPath('donnees.agence', 'Siège');
+    }
+
+    public function test_logo_de_l_organisation_pour_les_outils(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('local');
+
+        // Sans jeton : 401 ; sans logo : 404
+        $this->getJson('/api/me/organisation/logo')->assertStatus(401);
+        $this->withToken($this->jeton())->get('/api/me/organisation/logo')->assertNotFound();
+
+        \Illuminate\Support\Facades\Storage::disk('local')->put('logos/imf-fanilo/logo.png', base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='));
+        \App\Models\Organisation::where('code', 'imf-fanilo')->update(['chemin_logo' => 'logos/imf-fanilo/logo.png']);
+        $this->app['auth']->forgetGuards(); // nouvelle requête : l'utilisateur (et son organisation) est relu
+
+        $this->withToken($this->jeton())->getJson('/api/me')->assertJsonPath('donnees.organisation.logo', true);
+        $this->withToken($this->jeton())->get('/api/me/organisation/logo')->assertOk()->assertHeader('X-Content-Type-Options', 'nosniff');
     }
 
     public function test_jetons_refuses(): void

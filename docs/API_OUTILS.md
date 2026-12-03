@@ -6,7 +6,8 @@ catalogue). Réponses en JSON, erreurs au format `{ "message": "…" }`.
 
 | Route | Jeton | Usage |
 |---|---|---|
-| `GET /api/me` | utilisateur | Profil : prénom, nom, e-mail, rôle portail, organisation (code, nom, fuseau horaire, liste des agences), agence de l'utilisateur |
+| `GET /api/me` | utilisateur | Profil : prénom, nom, e-mail, rôle portail, organisation (code, nom, fuseau horaire, liste des agences, adresse, téléphone, e-mail, NIF, STAT, `logo` : vrai si un logo existe), agence de l'utilisateur |
+| `GET /api/me/organisation/logo` | utilisateur | Logo de l'organisation (PNG, JPEG ou WebP), pour l'en-tête des documents ; `404` sans logo |
 | `GET /api/me/apps` | utilisateur | Outils du catalogue et leur état pour cet utilisateur (sélecteur d'applications) |
 | `GET /api/organizations/{code}/entitlements` | utilisateur **ou** compte de service de l'outil | Droits de l'organisation (ci-dessous) |
 

@@ -29,6 +29,14 @@ class MoiController extends Controller
                 'fuseauHoraire' => $u->organisation->fuseau_horaire,
                 // Les outils en ont besoin pour contrôler les agences (import Recouvrement, filtres)
                 'agences' => $u->organisation->agences->sortBy('nom')->pluck('nom')->values(),
+                // Coordonnées imprimées par les outils (en-tête des lettres de relance, documents)
+                'adresse' => $u->organisation->adresse,
+                'telephone' => $u->organisation->telephone,
+                'email' => $u->organisation->email,
+                'nif' => $u->organisation->nif,
+                'stat' => $u->organisation->stat,
+                // Logo : GET /api/me/organisation/logo (même jeton)
+                'logo' => (bool) $u->organisation->chemin_logo,
             ],
             'agence' => $u->agence?->nom,
         ]]);
