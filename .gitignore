@@ -35,3 +35,6 @@ Thumbs.db
 # Divers
 *.log
 .phpunit.result.cache
+
+# Production : realm préparé (secrets, mot de passe Gmail) et variables Keycloak
+infra/production/keycloak/import/

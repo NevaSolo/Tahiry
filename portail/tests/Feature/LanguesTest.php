@@ -68,6 +68,23 @@ class LanguesTest extends TestCase
         $this->assertSame('fr', $rado->fresh()->langue);
     }
 
+    public function test_malagasy_masque_par_defaut_en_production(): void
+    {
+        // Décision du 04/12/2026 : TAHIRY_LANGUES=fr (valeur par défaut) ; les tests gardent fr,mg pour vérifier la fonctionnalité
+        config(['tahiry.langues' => ['fr' => 'Français']]);
+        $rado = $this->rado();
+        $rado->update(['langue' => 'mg']); // choisi avant le masquage
+
+        $this->actingAs($rado)->get('/')
+            ->assertSee('<html lang="fr"', false)
+            ->assertInertia(fn (Page $page) => $page
+                ->where('application.langue', 'fr')
+                ->where('application.langues', ['fr' => 'Français'])
+                ->where('traductions', []));
+        $this->actingAs($rado)->from('/')->patch('/compte/langue', ['langue' => 'mg'])->assertSessionHasErrors('langue');
+        $this->assertSame('fr', $rado->fresh()->langueEffective());
+    }
+
     public function test_langue_inconnue_refusee(): void
     {
         $rado = $this->rado();

@@ -1,0 +1,51 @@
+# Keycloak de production (et sa base Postgres). Démarrage : cd infra/production/keycloak && docker compose up -d
+# Variables dans infra/production/keycloak/.env (KEYCLOAK_ADMIN_USER, KEYCLOAK_ADMIN_PASSWORD, POSTGRES_PASSWORD, KC_DOMAINE).
+# Keycloak n'écoute que sur 127.0.0.1 : Nginx le publie en HTTPS sur auth.<domaine>.
+
+name: tahiry-auth
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: keycloak
+      POSTGRES_USER: keycloak
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      TZ: Indian/Antananarivo
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U keycloak -d keycloak"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0.7
+    restart: unless-stopped
+    # Première fois : importe import/tahiry-realm.json, produit par preparer-realm.py (ignoré ensuite si le realm existe)
+    command: ["start", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USER}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: ${POSTGRES_PASSWORD}
+      KC_HOSTNAME: https://auth.${KC_DOMAINE}
+      KC_PROXY_HEADERS: xforwarded
+      KC_HTTP_ENABLED: "true"
+      KC_HEALTH_ENABLED: "true"
+      TZ: Indian/Antananarivo
+    ports:
+      - "127.0.0.1:8180:8080"
+    volumes:
+      - ./import:/opt/keycloak/data/import:ro   # realm préparé par preparer-realm.py
+      - ../../../auth/themes/tahiry:/opt/keycloak/themes/tahiry:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  postgres_data:

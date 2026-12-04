@@ -87,12 +87,12 @@ class SynchronisationKeycloak
         $langueKeycloak = $compte['attributes']['locale'][0] ?? null;
 
         if ($compte['enabled'] !== $actif || ($compte['firstName'] ?? null) !== $utilisateur->prenom || ($compte['lastName'] ?? null) !== $utilisateur->nom
-            || $langueKeycloak !== $utilisateur->langue) {
+            || $langueKeycloak !== $utilisateur->langueEffective()) {
             $this->keycloak->mettreAJourUtilisateur($utilisateur->identifiant_keycloak, array_merge($compte, [
                 'enabled' => $actif,
                 'firstName' => $utilisateur->prenom,
                 'lastName' => $utilisateur->nom,
-                'attributes' => array_merge($compte['attributes'] ?? [], ['locale' => [$utilisateur->langue]]),
+                'attributes' => array_merge($compte['attributes'] ?? [], ['locale' => [$utilisateur->langueEffective()]]),
             ]));
         }
 

@@ -71,7 +71,7 @@ class RecapitulatifEcheances
             }
 
             try {
-                Mail::to($agent->email, $agent->nom)->locale($agent->langue ?: 'fr')->send(new RecapitulatifEcheancesMail($agent, $contenu));
+                Mail::to($agent->email, $agent->nom)->locale(in_array($agent->langue, config('recouvrement.langues'), true) ? $agent->langue : 'fr')->send(new RecapitulatifEcheancesMail($agent, $contenu));
                 $bilan['envoyes']++;
             } catch (\Throwable $e) {
                 // Échec d'envoi : la ligne est retirée pour retenter au prochain passage

@@ -32,7 +32,7 @@ class SupportController extends Controller
             'contact' => self::contact(),
             'categories' => array_map(__(...), TicketSupport::CATEGORIES),
             // Articles d'aide proposés pendant la rédaction d'une demande (F-42)
-            'articles' => AideController::articlesPublies($u->langue ?? 'fr'),
+            'articles' => AideController::articlesPublies($u->langueEffective()),
             'outils' => OutilsSouscrits::pour($u->organisation)->map(fn (Outil $o) => ['id' => $o->id, 'nom' => $o->nom])->values(),
             'contraintesPiece' => ['types' => GererTickets::TYPES_PIECES, 'tailleMaxKo' => GererTickets::tailleMaxKo()],
         ]);

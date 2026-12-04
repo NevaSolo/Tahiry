@@ -70,6 +70,25 @@ class MalagasyTest extends TestCase
         $this->connecte('agent', 'Siège', 'sub-rado')->get('/file')->assertSee('Ma file du jour');
     }
 
+    public function test_malagasy_masque_par_defaut(): void
+    {
+        // Décision du 04/12/2026 : RECOUVREMENT_LANGUES=fr par défaut (les tests gardent fr,mg pour vérifier la fonctionnalité)
+        config(['recouvrement.langues' => ['fr']]);
+        $this->langue = 'mg';
+        $this->connecte('agent', 'Siège', 'sub-rado')->get('/file')->assertOk()->assertSee('Ma file du jour')->assertSee('<html lang="fr">', false);
+
+        $this->travelTo(CarbonImmutable::parse('2026-12-03 10:00:00'));
+        $this->connecte()->post('/prets', [
+            'nom' => 'Rakoto Jour', 'telephone' => '034 11 222 33', 'agence' => 'Siège', 'montant_prete' => '600000',
+            'date_deblocage' => '2026-11-03', 'date_premiere_echeance' => '2026-12-03',
+            'duree_mois' => 6, 'taux_annuel' => '24', 'methode_interets' => 'lineaire', 'taux_penalite' => '2',
+        ])->assertRedirect();
+        $pret = Dossier::where('avec_echeancier', true)->firstOrFail();
+        $this->connecte()->get("/dossiers/{$pret->id}?onglet=echeancier")->assertSee('Imprimer pour le client')->assertDontSee('En malagasy');
+        $reponse = $this->connecte()->get("/prets/{$pret->id}/echeancier.pdf?langue=mg")->assertOk();
+        $this->assertStringContainsString('echeancier-', $reponse->headers->get('content-disposition'), 'Document en français');
+    }
+
     public function test_e_mail_du_matin_dans_la_langue_de_l_agent(): void
     {
         $this->travelTo(CarbonImmutable::parse('2026-12-03 06:30:00'));

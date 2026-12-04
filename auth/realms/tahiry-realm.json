@@ -19,9 +19,7 @@
   "passwordPolicy": "length(10) and notUsername and notEmail",
   "internationalizationEnabled": true,
   "supportedLocales": [
-    "fr",
-    "en",
-    "mg"
+    "fr"
   ],
   "defaultLocale": "fr",
   "accessTokenLifespan": 300,

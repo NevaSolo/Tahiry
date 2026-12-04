@@ -14,7 +14,9 @@
     </p>
     <div style="display:flex;gap:6px;flex-wrap:wrap">
         <a class="bouton secondaire petit" href="{{ route('prets.echeancier-pdf', $dossier) }}" target="_blank" rel="noopener" title="Échéancier à remettre au client, avec signatures">Imprimer pour le client</a>
-        <a class="bouton secondaire petit" href="{{ route('prets.echeancier-pdf', [$dossier, 'langue' => 'mg']) }}" target="_blank" rel="noopener" title="Le même document en malagasy">En malagasy</a>
+        @if (in_array('mg', config('recouvrement.langues'), true))
+            <a class="bouton secondaire petit" href="{{ route('prets.echeancier-pdf', [$dossier, 'langue' => 'mg']) }}" target="_blank" rel="noopener" title="Le même document en malagasy">En malagasy</a>
+        @endif
         @if ($contexte->peutAgir())
             <a class="bouton secondaire petit" href="{{ route('prets.edit', $dossier) }}">Modifier le prêt</a>
         @endif

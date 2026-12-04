@@ -93,7 +93,7 @@ class ExigerConnexionTahiry
                 'agences' => array_values($donnees['organisation']['agences'] ?? []),
                 'agence' => $donnees['agence'] ?? null,
                 // Langue choisie dans le portail (menu du compte) : l'outil s'affiche dans la même langue
-                'langue' => in_array($donnees['langue'] ?? null, self::LANGUES, true) ? $donnees['langue'] : 'fr',
+                'langue' => in_array($donnees['langue'] ?? null, config('recouvrement.langues'), true) ? $donnees['langue'] : 'fr',
                 // Coordonnées de l'organisation (en-tête des lettres de relance)
                 'coordonnees' => array_intersect_key($donnees['organisation'] ?? [], array_flip(['adresse', 'telephone', 'email', 'nif', 'stat', 'logo'])),
                 'lu_le' => time(),
@@ -119,7 +119,7 @@ class ExigerConnexionTahiry
             agence: $profil['agence'],
             agences: $profil['agences'],
             coordonnees: $profil['coordonnees'] ?? [],
-            langue: $profil['langue'] ?? 'fr',
+            langue: in_array($profil['langue'] ?? 'fr', config('recouvrement.langues'), true) ? $profil['langue'] : 'fr',
         );
         app()->instance(Contexte::class, $contexte);
         app()->setLocale($contexte->langue);
@@ -140,7 +140,4 @@ class ExigerConnexionTahiry
     }
 
     private const DUREE_PROFIL = 600;
-
-    /** Langues de l'interface (le portail propose le français et le malagasy). */
-    private const LANGUES = ['fr', 'mg'];
 }

@@ -40,10 +40,12 @@ return [
 
     // Langues de l'interface (F-80). Le français est la langue source : un texte sans traduction reste en français.
     // Traductions : lang/<code>.json, clé = texte français (même fichier pour __() côté PHP et t() côté React).
-    'langues' => [
-        'fr' => 'Français',
-        'mg' => 'Malagasy',
-    ],
+    // Décision du 04/12/2026 : malagasy masqué (la clientèle cible parle français). Le code et les traductions restent :
+    // TAHIRY_LANGUES=fr,mg le réactive (choix dans le menu du compte, page de connexion Keycloak à rouvrir au malagasy).
+    'langues' => array_intersect_key(
+        ['fr' => 'Français', 'mg' => 'Malagasy'],
+        array_flip(array_merge(['fr'], array_map('trim', explode(',', (string) env('TAHIRY_LANGUES', 'fr')))))
+    ),
 
     // Taux de TVA appliqué aux factures (Madagascar : 20 %)
     'taux_tva' => (float) env('TAHIRY_TAUX_TVA', 20),

@@ -21,6 +21,10 @@ Artisan::command('recouvrement:echeanciers', function (ServiceEcheancier $echean
     $this->info($echeanciers->recalculerOrganisation().' prêt(s) recalculé(s).');
 })->purpose('Recalcule les prêts gérés avec un échéancier (retards et pénalités du jour)');
 
+// Battement du planificateur : prouve que le cron tourne (contrôlé par recouvrement:verifier-installation)
+Schedule::call(fn () => \Illuminate\Support\Facades\Cache::put(\App\Console\Commands\VerifierInstallation::BATTEMENT, time(), now()->addDay()))
+    ->everyMinute()->name('battement-planificateur');
+
 Schedule::command('recouvrement:echeanciers')->dailyAt('05:15')->withoutOverlapping();
 // E-mail du matin aux agents : échéances du jour, à rappeler et en retard (une fois par jour, seulement s'il y a à faire)
 Artisan::command('recouvrement:recapitulatif-echeances', function (RecapitulatifEcheances $recapitulatif) {

@@ -32,10 +32,11 @@ class GererInvitations
     /**
      * @param  array{prenom: string, nom: string, email: string, telephone?: ?string, agence_id?: ?int, role_portail: string, acces: array<string, string>}  $donnees
      */
-    public function inviter(Utilisateur $acteur, array $donnees, ?Organisation $organisation = null): Utilisateur
+    public function inviter(?Utilisateur $acteur, array $donnees, ?Organisation $organisation = null): Utilisateur
     {
-        // Par défaut l'organisation de la personne qui invite ; le back-office éditeur peut viser une organisation cliente
-        $organisation ??= $acteur->organisation;
+        // Par défaut l'organisation de la personne qui invite ; le back-office éditeur peut viser une organisation cliente.
+        // Sans acteur (commande tahiry:creer-super-admin, première installation), l'organisation est obligatoire.
+        $organisation ??= $acteur?->organisation ?? throw new \InvalidArgumentException('Organisation requise sans acteur.');
         $email = mb_strtolower(trim($donnees['email']));
 
         if (Utilisateur::where('email', $email)->exists()) {
@@ -72,7 +73,7 @@ class GererInvitations
                 Invitation::create([
                     'organisation_id' => $organisation->id,
                     'utilisateur_id' => $invite->id,
-                    'invite_par' => $acteur->id,
+                    'invite_par' => $acteur?->id,
                     'email' => $email,
                     'envoyee_le' => now(),
                     'expire_le' => now()->addSeconds(config('services.keycloak.duree_invitation')),

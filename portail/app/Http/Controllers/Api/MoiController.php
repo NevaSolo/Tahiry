@@ -21,7 +21,7 @@ class MoiController extends Controller
             'nom' => $u->nom,
             'initiales' => $u->initiales,
             'email' => $u->email,
-            'langue' => $u->langue,
+            'langue' => $u->langueEffective(), // langue réellement proposée : les outils s'alignent
             'rolePortail' => $u->role_portail,
             'organisation' => [
                 'code' => $u->organisation->code,

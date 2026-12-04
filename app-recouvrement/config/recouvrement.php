@@ -27,6 +27,11 @@ return [
     // Pièces jointes et photos effacées N jours après la régularisation du dossier (décision du 03/12/2026)
     'pieces_conservation_jours' => (int) env('RECOUVREMENT_CONSERVATION_PIECES', 90),
 
+    // Langues proposées (décision du 04/12/2026 : malagasy masqué, la clientèle cible parle français).
+    // Les traductions (lang/mg.json) restent : RECOUVREMENT_LANGUES=fr,mg les réactive (langue reprise du portail,
+    // e-mail du matin dans la langue de l'agent, échéancier PDF « En malagasy »).
+    'langues' => array_values(array_unique(array_merge(['fr'], array_map('trim', explode(',', (string) env('RECOUVREMENT_LANGUES', 'fr')))))),
+
     // File du jour : un dossier sans action depuis N jours revient dans la file
     'file_sans_action_jours' => 7,
 ];

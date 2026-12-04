@@ -15,9 +15,9 @@ class AppliquerLangue
 {
     public function handle(Request $requete, Closure $suite): Response
     {
-        $langue = $requete->user()?->langue;
+        $langue = $requete->user()?->langueEffective();
 
-        if ($langue && array_key_exists($langue, config('tahiry.langues'))) {
+        if ($langue) {
             app()->setLocale($langue);
             Carbon::setLocale($langue);
         }

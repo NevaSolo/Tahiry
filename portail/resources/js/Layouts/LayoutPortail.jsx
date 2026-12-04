@@ -109,7 +109,8 @@ function MenuUtilisateur({ utilisateur }) {
                         <Icone nom="journal" className="h-4 w-4" />
                         {t('Sécurité du compte')}
                     </Link>
-                    {/* Langue de l'interface (F-80) : enregistrée sur le compte */}
+                    {/* Langue de l'interface (F-80) : enregistrée sur le compte ; masquée s'il n'y a qu'une langue proposée */}
+                    {Object.keys(langues).length > 1 && (
                     <div className="mt-1 border-t border-bordure px-4 pt-2 pb-1">
                         <p className="text-xs font-semibold text-secondaire">{t('Langue')}</p>
                         <div className="mt-1.5 flex gap-1.5" role="group" aria-label={t('Langue')}>
@@ -127,6 +128,7 @@ function MenuUtilisateur({ utilisateur }) {
                             ))}
                         </div>
                     </div>
+                    )}
                     <button
                         type="button"
                         onClick={() => router.post('/deconnexion')}

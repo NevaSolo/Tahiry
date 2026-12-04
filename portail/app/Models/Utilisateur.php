@@ -119,4 +119,10 @@ class Utilisateur extends Authenticatable
     {
         return '';
     }
+
+    /** Langue réellement utilisée : celle choisie, si elle est proposée (config tahiry.langues), sinon le français. */
+    public function langueEffective(): string
+    {
+        return array_key_exists((string) $this->langue, config('tahiry.langues')) ? $this->langue : 'fr';
+    }
 }

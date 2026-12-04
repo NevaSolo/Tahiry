@@ -1,0 +1,14 @@
+# Tâches planifiées de Tahiry — à copier dans /etc/cron.d/tahiry (propriétaire root, droits 644).
+# Les heures des tâches sont gérées par Laravel (fuseau Indian/Antananarivo) : le cron ne fait que lancer
+# « schedule:run » chaque minute, en tant qu'utilisateur du serveur web.
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+# Portail : alertes d'échéance, factures du mois, santé des outils, annonces, purges…
+* * * * * www-data cd /var/www/tahiry/portail && php artisan schedule:run >> /dev/null 2>&1
+
+# Outil Recouvrement : purge des pièces (04:30), échéanciers (05:15), promesses (05:30), e-mail du matin (06:30)
+* * * * * www-data cd /var/www/tahiry/app-recouvrement && php artisan schedule:run >> /dev/null 2>&1
+
+# Sauvegardes chaque nuit à 02:00 (bases MySQL et Postgres de Keycloak, pièces jointes), gardées 14 jours
+0 2 * * * root /var/www/tahiry/infra/production/sauvegarder.sh >> /var/log/tahiry-sauvegarde.log 2>&1

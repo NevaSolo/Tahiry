@@ -7,6 +7,12 @@ use Illuminate\Support\Facades\Schedule;
  * « * * * * * php artisan schedule:run »).
  */
 
+// Battements : le planificateur (chaque minute) et la file d'attente (toutes les 5 minutes) prouvent qu'ils tournent
+// (contrôlés par php artisan tahiry:verifier-installation)
+Schedule::call(fn () => \Illuminate\Support\Facades\Cache::put(\App\Console\Commands\VerifierInstallation::BATTEMENT_PLANIFICATEUR, time(), now()->addDay()))
+    ->everyMinute()->name('battement-planificateur')->onOneServer();
+Schedule::job(new \App\Jobs\BattementFile)->everyFiveMinutes()->name('battement-file')->onOneServer();
+
 // Alertes d'échéance des abonnements (J-30, J-7, J-1) : chaque matin à 7 h
 Schedule::command('tahiry:alertes-echeance')
     ->dailyAt('07:00')

@@ -15,7 +15,7 @@ class AideController extends Controller
     public function index(Request $requete): Response
     {
         return Inertia::render('Aide/Index', [
-            'articles' => self::articlesPublies($requete->user()->langue ?? 'fr'),
+            'articles' => self::articlesPublies($requete->user()->langueEffective()),
             'categories' => ArticleAide::CATEGORIES,
         ]);
     }
@@ -23,7 +23,7 @@ class AideController extends Controller
     public function show(Request $requete, string $slug): Response
     {
         $article = ArticleAide::with('outil:id,nom,sigle,couleur')->where('slug', $slug)->where('publie', true)->firstOrFail();
-        $langue = $requete->user()->langue ?? 'fr';
+        $langue = $requete->user()->langueEffective();
         $article->increment('vues');
 
         $voisins = ArticleAide::where('publie', true)->where('categorie', $article->categorie)->whereKeyNot($article->id)

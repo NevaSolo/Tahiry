@@ -23,7 +23,7 @@ class EcheancierPdfController extends Controller
 
         $dossier->loadMissing('debiteur');
         $echeances = $dossier->echeances()->orderBy('numero')->get();
-        $langue = $requete->query('langue') === 'mg' ? 'mg' : 'fr';
+        $langue = $requete->query('langue') === 'mg' && in_array('mg', config('recouvrement.langues'), true) ? 'mg' : 'fr';
 
         $pdf = Pdf::loadView('prets.echeancier-pdf', [
             'dossier' => $dossier,
